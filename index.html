@@ -67,6 +67,7 @@
               <span class="resource-name">PROGRESSION <b id="level-label-inline">NIV. 1</b></span>
               <div class="progress-track"><span id="xp-progress"></span></div>
               <small id="xp-progress-label">0 / 100 EXP</small>
+              <small class="next-objective"><strong>OBJECTIF</strong><span id="next-objective">Niveau 2 : débloquer de nouveaux engrenages.</span></small>
             </div>
           </article>
         </section>
@@ -81,12 +82,13 @@
               <div class="speed-readout"><strong id="speed-value">0.0</strong><span>TR/MIN</span></div>
             </div>
             <div class="machine-stage" id="machine-stage">
-              <canvas id="machine-canvas" tabindex="0" aria-label="Atelier d'engrenages. Maintenez le clic n'importe où dans la zone ou la barre espace pour faire tourner la roue. Cliquez dans la zone pour placer les engrenages achetés."></canvas>
-              <div class="gear-actions" id="gear-actions" hidden>
-                <button id="move-gear-button" type="button" aria-label="Déplacer l’engrenage" title="Déplacer">↔️</button>
-                <button id="delete-gear-button" type="button" aria-label="Supprimer l’engrenage" title="Supprimer">🗑️</button>
+              <canvas id="machine-canvas" tabindex="0" aria-label="Atelier d'engrenages. Maintenez le clic n'importe où dans la zone ou la barre espace pour faire tourner la roue. Survolez un engrenage pour voir ses dépendances et maintenez le clic sur une roue de fin de ligne pour la déplacer."></canvas>
+              <div class="gear-hover-name" id="gear-hover-name" role="status" aria-live="polite" hidden></div>
+              <div class="gear-trash-target" id="gear-trash-target" aria-hidden="true" hidden>
+                <span>🗑️</span><small>Relâcher pour supprimer</small>
               </div>
-              <div class="stamina-cursor" id="stamina-cursor" aria-hidden="true"><span id="stamina-value">100%</span></div>
+              <button class="cancel-placement-button" id="cancel-placement-button" type="button" hidden>Annuler la pose · remboursé</button>
+              <div class="placement-preview" id="placement-preview" role="status" aria-live="polite" hidden></div>
               <div class="stage-hint" id="stage-hint"><span class="hint-key">CLIC / ESPACE</span> maintenus = tourner · bord = engrener · centre = gear-up</div>
               <div class="stage-badge"><span class="pulse-dot"></span><span id="machine-status">SYSTÈME AU REPOS</span></div>
             </div>
@@ -100,25 +102,15 @@
                 <div><p class="eyebrow">TRANSMISSION PRINCIPALE</p><h2 id="motor-stats-title">Statistiques moteur</h2></div>
               </div>
               <p class="motor-dialog-status" id="motor-stat-status">Moteur non débloqué</p>
-              <label class="power-control" for="motor-power">
-                <span><strong>Puissance moteur</strong><output id="motor-power-label" for="motor-power">100%</output></span>
-                <input id="motor-power" type="range" min="0" max="100" step="1" value="100" disabled>
-                <small>Le couple disponible baisse avec la réserve d’énergie. Le curseur règle la puissance demandée.</small>
-              </label>
+              <p class="motor-output-note">Puissance moteur fixe à 100% ; il adapte son couple et sa consommation au besoin de la transmission.</p>
               <div class="torque-stats">
                 <div><span>Couple moteur délivré / disponible</span><strong id="motor-produced-torque">0.0 / 0.0 TQ</strong></div>
                 <div><span>Force manuelle active / max</span><strong id="manual-force-stat">0.0 / 0.0 TQ</strong></div>
                 <div><span>Couple demandé</span><strong id="torque-demand-stat">0.0 TQ</strong></div>
                 <div><span>Couple total disponible</span><strong id="combined-torque-stat">0.0 TQ</strong></div>
                 <div><span>Consommation du moteur</span><strong id="motor-consumption-stat">0.0 É/s</strong></div>
-                <div class="stamina-stat">
-                  <span>Endurance manuelle</span><strong id="motor-stamina-stat">100%</strong>
-                  <div class="stamina-stat-track" role="progressbar" aria-label="Endurance manuelle" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100">
-                    <span id="motor-stamina-bar"></span>
-                  </div>
-                </div>
               </div>
-              <p class="motor-dialog-note">La force manuelle est utilisée en premier ; le moteur ne fournit que le couple manquant. Au-dessus de 110% du couple demandé, la vitesse max est atteinte en 2,5 s ; entre 100% et 110%, en 5 s. Sous 100%, un effort manuel permet de l’atteindre en 8 s, au prix d’un point d’endurance par seconde et par TQ manquant. Sans effort manuel, le moteur seul ne peut pas accélérer la roue s’il fournit moins que le couple demandé.</p>
+              <p class="motor-dialog-note">La force du joueur est utilisée en premier ; le moteur ne fournit et ne consomme que le couple manquant. La vitesse de rotation suit le rapport entre le couple disponible et le couple demandé, plafonné à 100%.</p>
             </section>
           </section>
 
@@ -135,9 +127,34 @@
                 <button class="shop-tab" id="shop-tab-gears" type="button" role="tab" aria-selected="false" aria-controls="shop-gears-panel" tabindex="-1" data-shop-tab="gears">
                   Engrenages
                 </button>
+                <button class="shop-tab" id="shop-tab-challenges" type="button" role="tab" aria-selected="false" aria-controls="shop-challenges-panel" tabindex="-1" data-shop-tab="challenges">
+                  Défis
+                </button>
+                <button class="shop-tab" id="shop-tab-prestige" type="button" role="tab" aria-selected="false" aria-controls="shop-prestige-panel" tabindex="-1" data-shop-tab="prestige">
+                  Prestige
+                </button>
               </div>
               <section class="shop-view" id="shop-upgrades-panel" role="tabpanel" aria-labelledby="shop-tab-upgrades" data-shop-panel="upgrades">
                 <p class="shop-instruction upgrade-instruction">Maintenez Shift en cliquant pour acheter le maximum possible.</p>
+                <section class="specialization-panel" aria-labelledby="specialization-title">
+                  <div class="specialization-heading">
+                    <h3 id="specialization-title">Spécialisation · niv. 5</h3>
+                    <span class="specialization-lock" id="specialization-lock">VERROUILLÉE</span>
+                  </div>
+                  <p id="specialization-status">Débloquée au niveau 5. Choisissez une voie ; vous pourrez la changer plus tard contre de l’or.</p>
+                  <div class="specialization-options">
+                    <button class="specialization-choice" type="button" data-specialization="productivity">
+                      <span class="specialization-icon" aria-hidden="true">✳</span>
+                      <span><strong>Atelier productif</strong><small>+20% d’or et d’EXP</small></span>
+                      <small class="specialization-cost">Choisir</small>
+                    </button>
+                    <button class="specialization-choice" type="button" data-specialization="mechanics">
+                      <span class="specialization-icon" aria-hidden="true">⚙</span>
+                      <span><strong>Atelier mécanique</strong><small>+20% de couple manuel et moteur</small></span>
+                      <small class="specialization-cost">Choisir</small>
+                    </button>
+                  </div>
+                </section>
                 <div class="upgrade-list" id="upgrade-list"></div>
               </section>
               <section class="shop-view" id="shop-gears-panel" role="tabpanel" aria-labelledby="shop-tab-gears" data-shop-panel="gears" hidden>
@@ -148,6 +165,25 @@
                   <h3 id="special-gear-title">Spéciaux</h3>
                   <p class="gear-key-help">Un seul générateur de chaque type peut être en service.</p>
                   <div class="gear-list" id="special-gear-list"></div>
+                </section>
+              </section>
+              <section class="shop-view" id="shop-challenges-panel" role="tabpanel" aria-labelledby="shop-tab-challenges" data-shop-panel="challenges" hidden>
+                <p class="shop-instruction">Terminez chaque défi une fois et réclamez ses points de prestige.</p>
+                <div class="challenge-list" id="challenge-list"></div>
+              </section>
+              <section class="shop-view prestige-shop-view" id="shop-prestige-panel" role="tabpanel" aria-labelledby="shop-tab-prestige" data-shop-panel="prestige" hidden>
+                <p class="shop-instruction">Le prestige remet à zéro la progression de l’atelier, mais conserve les points, défis réclamés et bonus permanents.</p>
+                <section class="prestige-reset-panel">
+                  <h3>Recommencer un cycle</h3>
+                  <p id="prestige-reset-status">Débloqué au niveau 10.</p>
+                  <button class="prestige-reset-button" id="prestige-reset-button" type="button" disabled>Prestige disponible au niveau 10</button>
+                </section>
+                <section class="prestige-upgrades-panel">
+                  <div class="prestige-upgrade-heading">
+                    <h3>Bonus permanents</h3>
+                    <span id="prestige-balance">0 point(s) disponibles</span>
+                  </div>
+                  <div class="prestige-upgrades-list" id="prestige-upgrades-list"></div>
                 </section>
               </section>
             </section>

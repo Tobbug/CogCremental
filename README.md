@@ -26,43 +26,71 @@ Puis ouvrez <http://localhost:8000>.
   seconde augmentent.
 - L’amélioration **Force manuelle** augmente le couple du joueur. Si le
   couple manuel ne suffit pas, le moteur fournit uniquement le couple manquant
-  et ne consomme rien si le joueur couvre toute la demande. Si le couple combiné
-  reste insuffisant, une jauge d’endurance apparaît sur le curseur ; relâchez
-  pour la recharger. Maintenez **Shift** en cliquant sur une amélioration pour
-  en acheter le maximum possible avec l’or disponible.
+  et ne consomme rien si le joueur couvre toute la demande. Le moteur tourne
+  toujours à 100% de puissance et adapte sa consommation au couple fourni.
+  Maintenez **Shift** en cliquant sur une amélioration pour en acheter le maximum
+  possible avec l’or disponible.
 - La boutique regroupe les **Améliorations** et les **Engrenages** dans deux
   onglets. Un indicateur signale une amélioration achetable ; il disparaît quand
   l’onglet est consulté et revient lorsqu’une amélioration devient de nouveau
   disponible. Le moteur consomme de l’énergie ; son couple maximal disponible
   baisse avec la réserve (et le moteur s’arrête à zéro). Un générateur d’énergie,
   débloqué au niveau 3, produit 0,5 unité à chaque rotation. La réserve est
-  plafonnée à 1 000 unités, affichée avec sa jauge et son bilan net de
-  production/consommation.
+  plafonnée à 1 000 unités. La jauge indique séparément la génération, la
+  consommation du moteur et le bilan énergétique net.
+- Les améliorations répétables ont des plafonds : vitesse maximale 10, inertie 8,
+  revenus d’or et d’EXP 8 chacun, force manuelle 8, torque moteur 8 et économie
+  d’énergie 6. La boutique indique les niveaux, le plafond et l’effet estimé du
+  prochain achat ; les achats Shift s’arrêtent automatiquement au maximum.
+- Au niveau 5, choisissez une spécialisation : **Atelier productif** apporte
+  +20% d’or et d’EXP, ou **Atelier mécanique** +20% de torque manuel et moteur.
+  Le premier choix est gratuit ; changer de voie coûte de l’or, avec un coût
+  croissant. Le choix reste réversible et ne bloque pas les autres améliorations.
+- Un objectif suivant apparaît avec la progression : il rappelle les prochains
+  déblocages, la spécialisation ou les conditions du générateur de prestige.
 - Le générateur de prestige se débloque au niveau 6. Il produit un point après
   avoir maintenu au moins 5 tours par seconde pendant 10 secondes consécutives ;
   toute baisse sous ce seuil remet le compteur à zéro. Chaque point augmente
   son poids d’une unité. Les générateurs sont dans la catégorie **Spéciaux** ;
   un seul exemplaire de chaque type peut être en service. Ils ne produisent pas
   d’or ni d’expérience.
+- Les **défis** offrent des points de prestige uniques : effectuer 100 rotations,
+  monter un gear-up et faire fonctionner le moteur avec un surplus d’énergie
+  pendant 10 secondes. Réclamez les récompenses dans l’onglet **Défis**.
+- À partir du niveau 10, effectuez un **prestige** pour recommencer au niveau 1
+  et gagner des points selon votre niveau (le gain augmente tous les trois
+  niveaux). Les points, défis réclamés et bonus permanents sont conservés ; les
+  ressources de cycle, engrenages et améliorations classiques sont réinitialisés.
+  Achetez dans l’onglet **Prestige** des fonds de départ ou du couple manuel
+  permanent.
 - Les engrenages se débloquent progressivement. Chaque fiche indique son
-  diamètre, ses gains par rotation et son poids. Cliquez sur le bord d’une roue
-  pour l’engrener, ou près de son centre pour superposer des tailles différentes
-  et créer un gear-up. Les engrenages générateurs se placent dans l’atelier comme
-  les autres roues ; les plus grands passent derrière les plus petits. Les touches
-  **1 à 0** achètent l’engrenage portant la touche correspondante dans la boutique.
-- Au-dessus de 110% du couple demandé, la roue atteint sa vitesse max en 2,5 s ;
-  entre 100% et 110%, en 5 s. Sous 100%, un effort manuel permet de l’atteindre
-  en 8 s, au prix d’un point d’endurance par seconde et par TQ manquant. Sans
-  effort manuel, le moteur seul ne peut pas accélérer la roue s’il fournit moins
-  que le couple demandé.
-- Cliquez sur un engrenage posé pour afficher ses actions. **Déplacer** est
-  disponible si aucune autre roue ne dépend de lui ; **Supprimer** rembourse 70%
-  de son prix et recule le prix du type dans la boutique. La roue centrale ne
-  peut pas être retirée.
+  diamètre, ses gains par rotation, son poids et une estimation de son impact
+  s’il est posé sur la roue centrale. Après l’achat, le fantôme de placement
+  estime le couple ajouté, la vitesse cible, les revenus et la génération
+  d’énergie selon l’emplacement choisi. Cliquez sur le bord d’une roue pour
+  l’engrener, ou près de son centre pour superposer des tailles différentes et
+  créer un gear-up. Les engrenages générateurs se placent dans l’atelier comme
+  les autres roues ; les plus grands passent derrière les plus petits. Les
+  touches **1 à 0** achètent l’engrenage portant la touche correspondante.
+- La vitesse suit le rapport entre le couple total disponible et le couple
+  demandé, plafonné à 100% : par exemple, 10 TQ disponibles pour 20 TQ demandés
+  donnent 50% de la vitesse maximale. La vitesse évolue progressivement vers
+  cette cible.
+- Survolez un engrenage pour afficher son nom et mettre en évidence toute sa
+  chaîne dépendante. Maintenez le clic sur un engrenage de fin de ligne pour le
+  déplacer ; relâchez-le sur un nouvel emplacement valide pour le poser. Une
+  corbeille apparaît pendant le déplacement : la déposer dessus demande une
+  confirmation. La suppression confirmée rembourse 100% de sa valeur et recule
+  le prix du type dans la boutique. La roue centrale ne peut pas être déplacée
+  ni retirée. Après un achat, annulez la pose avec le bouton dans l’atelier ou
+  **Échap** pour récupérer le coût exact, y compris si la page est rechargée
+  avant la pose.
 - La progression est sauvegardée automatiquement dans le stockage local du
   navigateur. Le bouton **CHEAT** en haut de page permet de modifier l’or,
   l’énergie (de 0 à 1 000) et le niveau ; ces changements sont sauvegardés
-  immédiatement. Utilisez le bouton ↻ pour recommencer.
+  immédiatement. Les sauvegardes endommagées sont signalées et ne sont pas
+  écrasées automatiquement. Utilisez le bouton ↻ pour effacer la sauvegarde et
+  recommencer.
 
 ## Prototype
 

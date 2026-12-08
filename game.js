@@ -4,6 +4,7 @@
   const SAVE_KEY = "cogcremental-save-v1";
   const TAU = Math.PI * 2;
   const ENERGY_CAPACITY = 1000;
+  const STARTING_GOLD = 30;
   const GEAR_COST_GROWTH = 1.62;
   const gearTypes = {
     standard: { name: "Engrenage standard", icon: "⚙", diameter: 1, radius: 34, mass: 0.7, goldPerRotation: 0.9, xpPerRotation: 1.1, baseCost: 24, level: 2, color: "#8998a7" },
@@ -23,32 +24,48 @@
     type, index === 9 ? "0" : `${index + 1}`
   ]));
   const upgrades = [
-    { id: "maxSpeed", name: "Vitesse maximale", icon: "➤", description: "+10% de vitesse max", baseCost: 28, growth: 1.7 },
-    { id: "inertia", name: "Inertie principale", icon: "◉", description: "La roue ralentit moins vite", baseCost: 26, growth: 1.65 },
-    { id: "xpIncome", name: "Revenus d’EXP", icon: "✳", description: "+20% d’expérience par tour", baseCost: 30, growth: 1.7 },
-    { id: "goldIncome", name: "Revenus d’or", icon: "◈", description: "+20% d’or par tour", baseCost: 30, growth: 1.7 },
-    { id: "manualForce", name: "Force manuelle", icon: "↟", description: "+0,9 TQ par actionnement", baseCost: 32, growth: 1.7 },
-    { id: "motor", name: "Moteur", icon: "ϟ", description: "Entraîne la roue avec de l’énergie", baseCost: 85, growth: 1.0, once: true },
-    { id: "torque", name: "Torque du moteur", icon: "↗", description: "+45% de poussée moteur", baseCost: 42, growth: 1.7, requiresMotor: true },
-    { id: "consumption", name: "Économie d’énergie", icon: "⌁", description: "−15% de consommation moteur", baseCost: 38, growth: 1.65, requiresMotor: true }
+    { id: "maxSpeed", category: "Transmission", name: "Vitesse maximale", icon: "➤", description: "+10% de vitesse max", baseCost: 28, growth: 1.7, maxLevel: 10 },
+    { id: "inertia", category: "Transmission", name: "Inertie principale", icon: "◉", description: "La roue ralentit moins vite", baseCost: 26, growth: 1.65, maxLevel: 8 },
+    { id: "xpIncome", category: "Revenus", name: "Revenus d’EXP", icon: "✳", description: "+20% d’expérience par tour", baseCost: 30, growth: 1.7, maxLevel: 8 },
+    { id: "goldIncome", category: "Revenus", name: "Revenus d’or", icon: "◈", description: "+20% d’or par tour", baseCost: 30, growth: 1.7, maxLevel: 8 },
+    { id: "manualForce", category: "Effort", name: "Force manuelle", icon: "↟", description: "+0,9 TQ par actionnement", baseCost: 32, growth: 1.7, maxLevel: 8 },
+    { id: "motor", category: "Moteur", name: "Moteur", icon: "ϟ", description: "Entraîne la roue avec de l’énergie", baseCost: 85, growth: 1.0, once: true },
+    { id: "torque", category: "Moteur", name: "Torque du moteur", icon: "↗", description: "+45% de poussée moteur", baseCost: 42, growth: 1.7, requiresMotor: true, maxLevel: 8 },
+    { id: "consumption", category: "Moteur", name: "Économie d’énergie", icon: "⌁", description: "−15% de consommation moteur", baseCost: 38, growth: 1.65, requiresMotor: true, maxLevel: 6 }
+  ];
+  const specializations = {
+    productivity: { name: "Atelier productif", description: "+20% d’or et d’EXP", icon: "✳" },
+    mechanics: { name: "Atelier mécanique", description: "+20% de couple manuel et moteur", icon: "⚙" }
+  };
+  const prestigeUpgrades = [
+    { id: "startingGold", name: "Fonds de départ", description: "+25 or au début de chaque cycle", baseCost: 1, growth: 1.55, maxLevel: 10 },
+    { id: "manualTorque", name: "Force ancestrale", description: "+0,5 TQ manuel permanent", baseCost: 2, growth: 1.8, maxLevel: 10 }
+  ];
+  const challenges = [
+    { id: "first-turns", name: "Mise en route", description: "Effectuer 100 rotations principales.", reward: 1 },
+    { id: "gear-up", name: "Engrenages coaxiaux", description: "Installer un engrenage en gear-up sur un autre.", reward: 1 },
+    { id: "energy-loop", name: "Boucle énergétique", description: "Faire tourner le moteur avec un bilan d’énergie positif pendant 10 secondes.", reward: 2 }
   ];
 
   const state = {
-    gold: 30,
+    gold: STARTING_GOLD,
     xp: 0,
     level: 1,
     energy: ENERGY_CAPACITY,
     rotations: 0,
     prestige: 0,
     prestigeHoldSeconds: 0,
-    stamina: 100,
+    challengeEnergySeconds: 0,
+    claimedChallenges: [],
+    permanentUpgrades: { startingGold: 0, manualTorque: 0 },
     mainSpeed: 0,
-    motorPower: 100,
     motorUnlocked: false,
     motorOn: false,
+    specialization: null,
+    specializationSwitches: 0,
     selectedGear: null,
     movingGearId: null,
-    focusedGearId: null,
+    hoveredGearId: null,
     nextId: 1,
     upgrades: { maxSpeed: 0, inertia: 0, xpIncome: 0, goldIncome: 0, manualForce: 0, torque: 0, consumption: 0 },
     purchases: { standard: 0, small: 0, mini: 0, large: 0, giant: 0, energyGenerator: 0, prestigeGenerator: 0, reinforced: 0, planetary: 0 },
@@ -57,7 +74,6 @@
 
   const canvas = document.querySelector("#machine-canvas");
   const ctx = canvas.getContext("2d");
-  const stage = document.querySelector("#machine-stage");
   const hint = document.querySelector("#stage-hint");
   const shopInstruction = document.querySelector("#shop-instruction");
   const upgradeList = document.querySelector("#upgrade-list");
@@ -67,8 +83,10 @@
   const upgradeNotification = document.querySelector("#upgrade-notification");
   const upgradeTab = document.querySelector("#shop-tab-upgrades");
   const toast = document.querySelector("#toast");
-  const staminaCursor = document.querySelector("#stamina-cursor");
-  const gearActions = document.querySelector("#gear-actions");
+  const gearHoverName = document.querySelector("#gear-hover-name");
+  const gearTrashTarget = document.querySelector("#gear-trash-target");
+  const cancelPlacementButton = document.querySelector("#cancel-placement-button");
+  const placementPreviewElement = document.querySelector("#placement-preview");
   const money = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 0 });
   let width = 0;
   let height = 0;
@@ -82,30 +100,77 @@
   let toastTimer;
   let shopSignature = "";
   let activeShopTab = "upgrades";
+  let lastPlacementPreview = "";
   let hasUpgradeNotification = false;
+  let saveBlocked = false;
+  let challengeSignature = "";
+  let prestigeUpgradeSignature = "";
   let lastAvailableUpgradeKeys = new Set();
   const goldPopupFormatter = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 2 });
   let goldPopups = [];
 
   function readSave() {
-    const raw = localStorage.getItem(SAVE_KEY);
+    let raw;
+    try {
+      raw = localStorage.getItem(SAVE_KEY);
+    } catch (error) {
+      saveBlocked = true;
+      console.error("Could not read the CogCremental save.", error);
+      showToast("La sauvegarde est inaccessible ; les sauvegardes automatiques sont suspendues.");
+      return;
+    }
     if (!raw) return;
-    const saved = JSON.parse(raw);
-    if (!saved || typeof saved !== "object") return;
+    let saved;
+    try {
+      saved = JSON.parse(raw);
+    } catch (error) {
+      saveBlocked = true;
+      console.error("Could not parse the CogCremental save.", error);
+      showToast("Sauvegarde illisible : partie chargée à zéro, sauvegarde automatique suspendue.");
+      return;
+    }
+    if (!saved || typeof saved !== "object" || Array.isArray(saved)) {
+      saveBlocked = true;
+      console.error("The CogCremental save has an invalid top-level shape.");
+      showToast("Sauvegarde invalide : partie chargée à zéro, sauvegarde automatique suspendue.");
+      return;
+    }
     let removedDuplicateSpecials = 0;
     if (Number.isFinite(saved.mainRotationProgress) && saved.mainRotationProgress >= 0) {
       state.gears[0].rotationProgress = Math.min(0.999999, saved.mainRotationProgress);
     }
-    for (const key of ["gold", "xp", "level", "energy", "rotations", "prestige", "stamina"]) {
+    for (const key of ["gold", "xp", "energy", "rotations", "prestige"]) {
       if (Number.isFinite(saved[key]) && saved[key] >= 0) state[key] = saved[key];
     }
+    if (Number.isInteger(saved.level) && saved.level >= 1) state.level = saved.level;
     state.energy = Math.min(ENERGY_CAPACITY, state.energy);
-    if (Number.isFinite(saved.motorPower)) state.motorPower = Math.max(0, Math.min(100, saved.motorPower));
+    let cappedUpgradeLevels = 0;
     if (saved.upgrades && typeof saved.upgrades === "object") {
       for (const key of Object.keys(state.upgrades)) {
         const value = saved.upgrades[key];
-        if (Number.isInteger(value) && value >= 0) state.upgrades[key] = value;
+        const upgrade = upgrades.find((item) => item.id === key);
+        if (Number.isInteger(value) && value >= 0) {
+          state.upgrades[key] = Math.min(value, upgrade?.maxLevel ?? value);
+          cappedUpgradeLevels += Math.max(0, value - state.upgrades[key]);
+        }
       }
+    }
+    if (Object.hasOwn(specializations, saved.specialization)) state.specialization = saved.specialization;
+    if (Number.isInteger(saved.specializationSwitches) && saved.specializationSwitches >= 0) {
+      state.specializationSwitches = saved.specializationSwitches;
+    }
+    if (saved.permanentUpgrades && typeof saved.permanentUpgrades === "object") {
+      for (const upgrade of prestigeUpgrades) {
+        const value = saved.permanentUpgrades[upgrade.id];
+        if (Number.isInteger(value) && value >= 0) {
+          state.permanentUpgrades[upgrade.id] = Math.min(value, upgrade.maxLevel);
+        }
+      }
+    }
+    if (Array.isArray(saved.claimedChallenges)) {
+      state.claimedChallenges = challenges
+        .filter((challenge) => saved.claimedChallenges.includes(challenge.id))
+        .map((challenge) => challenge.id);
     }
     if (saved.purchases && typeof saved.purchases === "object") {
       for (const key of Object.keys(state.purchases)) {
@@ -120,7 +185,7 @@
     state.motorOn = saved.motorOn === true && state.motorUnlocked && state.energy > 0;
     if (Array.isArray(saved.gears)) {
       const restored = saved.gears.map((gear) => gear?.type === "pulley" ? { ...gear, type: "standard" } : gear).filter((gear) =>
-        gear && Number.isInteger(gear.id) && gearTypes[gear.type] &&
+        gear && Number.isInteger(gear.id) && gear.id > 0 && gearTypes[gear.type] &&
         Number.isFinite(gear.nx) && Number.isFinite(gear.ny) &&
         gear.nx >= 0 && gear.nx <= 1 && gear.ny >= 0 && gear.ny <= 1
       );
@@ -168,25 +233,72 @@
           }
         });
         const validIds = new Set(state.gears.map((gear) => gear.id));
-        state.gears = state.gears.filter((gear) => gear.id === 0 || validIds.has(gear.parentId));
+        const connectedIds = new Set([0]);
+        let connectedGear = true;
+        while (connectedGear) {
+          connectedGear = false;
+          for (const gear of state.gears) {
+            if (gear.id !== 0 && validIds.has(gear.parentId) &&
+                connectedIds.has(gear.parentId) && !connectedIds.has(gear.id)) {
+              connectedIds.add(gear.id);
+              connectedGear = true;
+            }
+          }
+        }
+        const disconnectedGears = state.gears.filter((gear) => gear.id !== 0 && !connectedIds.has(gear.id));
+        const disconnectedCount = disconnectedGears.length;
+        for (const gear of disconnectedGears) {
+          state.purchases[gear.type] = Math.max(0, state.purchases[gear.type] - 1);
+        }
+        state.gears = state.gears.filter((gear) => connectedIds.has(gear.id));
+        if (disconnectedCount > 0) {
+          showToast(`${disconnectedCount} engrenage(s) invalide(s) ou isolé(s) retiré(s) de la sauvegarde.`);
+        }
         state.nextId = Math.max(1, ...state.gears.map((gear) => gear.id + 1));
       }
     }
+    if (typeof saved.selectedGear === "string" && gearTypes[saved.selectedGear] &&
+        !gearTypes[saved.selectedGear].legacy && state.purchases[saved.selectedGear] > 0 &&
+        !(gearTypes[saved.selectedGear].special &&
+          state.gears.some((gear) => gear.type === saved.selectedGear))) {
+      state.selectedGear = saved.selectedGear;
+    }
+    const activePurchases = Object.fromEntries(
+      Object.keys(state.purchases).map((type) => [type, 0])
+    );
+    for (const gear of state.gears) {
+      if (gear.id !== 0) activePurchases[gear.type] += 1;
+    }
+    if (state.selectedGear) activePurchases[state.selectedGear] += 1;
+    state.purchases = activePurchases;
     if (removedDuplicateSpecials > 0) {
       showToast("Les générateurs spéciaux en doublon ont été retirés ; leur valeur a été remboursée à 70%.");
+    } else if (cappedUpgradeLevels > 0) {
+      showToast("Les anciens niveaux d’amélioration dépassant les nouveaux plafonds ont été ajustés.");
     }
   }
 
   function save() {
-    localStorage.setItem(SAVE_KEY, JSON.stringify({
-      gold: state.gold, xp: state.xp, level: state.level, energy: state.energy,
-      rotations: state.rotations, prestige: state.prestige, stamina: state.stamina,
-      mainRotationProgress: state.gears[0].rotationProgress,
-      motorPower: state.motorPower,
-      motorUnlocked: state.motorUnlocked, motorOn: state.motorOn,
-      upgrades: state.upgrades, purchases: state.purchases,
-      gears: state.gears.filter((gear) => gear.id !== 0)
-    }));
+    if (saveBlocked) return;
+    try {
+      localStorage.setItem(SAVE_KEY, JSON.stringify({
+        gold: state.gold, xp: state.xp, level: state.level, energy: state.energy,
+        rotations: state.rotations, prestige: state.prestige,
+        claimedChallenges: state.claimedChallenges,
+        permanentUpgrades: state.permanentUpgrades,
+        selectedGear: state.selectedGear,
+        mainRotationProgress: state.gears[0].rotationProgress,
+        motorUnlocked: state.motorUnlocked, motorOn: state.motorOn,
+        specialization: state.specialization,
+        specializationSwitches: state.specializationSwitches,
+        upgrades: state.upgrades, purchases: state.purchases,
+        gears: state.gears.filter((gear) => gear.id !== 0)
+      }));
+    } catch (error) {
+      saveBlocked = true;
+      console.error("Could not persist the CogCremental save.", error);
+      showToast("Échec de sauvegarde — les nouvelles sauvegardes automatiques sont suspendues.");
+    }
   }
 
   function levelThreshold(level = state.level) {
@@ -229,6 +341,10 @@
     return 2.2 * (1 + state.upgrades.maxSpeed * 0.1);
   }
 
+  function getCoastLoss(inertia = state.upgrades.inertia) {
+    return Math.max(.18, .62 * Math.pow(.84, inertia));
+  }
+
   function getGearLoad() {
     return state.gears.reduce((sum, gear) => {
       if (gear.id === 0) return sum;
@@ -242,7 +358,13 @@
   }
 
   function getManualTorque() {
-    return 2.4 + state.upgrades.manualForce * 0.9;
+    const torque = 2.4 + state.upgrades.manualForce * 0.9 +
+      state.permanentUpgrades.manualTorque * 0.5;
+    return torque * (isSpecializedAs("mechanics") ? 1.2 : 1);
+  }
+
+  function getStartingGold() {
+    return STARTING_GOLD + state.permanentUpgrades.startingGold * 25;
   }
 
   function isManualActive() {
@@ -250,7 +372,12 @@
   }
 
   function getMotorNominalTorque() {
-    return 3.2 * (1 + state.upgrades.torque * 0.45) * state.motorPower / 100;
+    const torque = 3.2 * (1 + state.upgrades.torque * 0.45);
+    return torque * (isSpecializedAs("mechanics") ? 1.2 : 1);
+  }
+
+  function isSpecializedAs(type) {
+    return state.level >= 5 && state.specialization === type;
   }
 
   function getEnergyTorqueFactor() {
@@ -277,7 +404,7 @@
   }
 
   function getActiveManualTorque() {
-    return isManualActive() && state.stamina > 0 ? getManualTorque() : 0;
+    return isManualActive() ? getManualTorque() : 0;
   }
 
   function getMotorConsumption(manualTorque = getActiveManualTorque()) {
@@ -286,14 +413,9 @@
     if (ratedTorque <= 0) return 0;
     const motorTorque = getActiveMotorTorque(manualTorque);
     if (motorTorque <= 0) return 0;
-    const remainingDemand = Math.max(0, getTorqueDemand() - manualTorque);
-    const deficit = Math.max(0, remainingDemand - motorTorque);
-    const deficitRatio = deficit / Math.max(getTorqueDemand(), 0.5);
-    const powerFraction = state.motorPower / 100;
-    return (0.6 + powerFraction * 2.4) *
+    return 3 *
       Math.max(0.22, 1 - state.upgrades.consumption * 0.15) *
       (motorTorque / ratedTorque) *
-      (1 + deficitRatio * 2.4) *
       getEnergyTorqueFactor();
   }
 
@@ -313,14 +435,16 @@
     const gearIncome = state.gears.reduce((sum, gear) =>
       sum + getRotationsPerSecond(gear) * getGearGoldPerRotation(gear), 0);
     return gearIncome *
-      Math.pow(1.2, state.upgrades.goldIncome);
+      Math.pow(1.2, state.upgrades.goldIncome) *
+      (isSpecializedAs("productivity") ? 1.2 : 1);
   }
 
   function getXpIncomeRate() {
     const gearIncome = state.gears.reduce((sum, gear) =>
       sum + getRotationsPerSecond(gear) * getGearXpPerRotation(gear), 0);
     return gearIncome *
-      Math.pow(1.2, state.upgrades.xpIncome);
+      Math.pow(1.2, state.upgrades.xpIncome) *
+      (isSpecializedAs("productivity") ? 1.2 : 1);
   }
 
   function getEnergyGenerationRate() {
@@ -333,6 +457,107 @@
     return state.gears.some((gear) =>
       gear.type === "prestigeGenerator" && getRotationsPerSecond(gear) >= 5
     ) ? 0.1 : 0;
+  }
+
+  function getPrestigeReward() {
+    return state.level < 10 ? 0 : 1 + Math.floor((state.level - 10) / 3);
+  }
+
+  function prestigeUpgradeCost(upgrade) {
+    return Math.ceil(upgrade.baseCost *
+      Math.pow(upgrade.growth, state.permanentUpgrades[upgrade.id]));
+  }
+
+  function buyPrestigeUpgrade(id) {
+    const upgrade = prestigeUpgrades.find((candidate) => candidate.id === id);
+    if (!upgrade) return;
+    const level = state.permanentUpgrades[id];
+    if (level >= upgrade.maxLevel) return;
+    const cost = prestigeUpgradeCost(upgrade);
+    if (state.prestige < cost) {
+      showToast(`Il faut ${cost} point(s) de prestige pour cette amélioration.`);
+      return;
+    }
+    state.prestige -= cost;
+    state.permanentUpgrades[id] += 1;
+    showToast(`${upgrade.name} amélioré — effet conservé après chaque prestige.`);
+    renderUi();
+    save();
+  }
+
+  function performPrestige() {
+    const reward = getPrestigeReward();
+    if (!reward) {
+      showToast("Le prestige est disponible à partir du niveau 10.");
+      return;
+    }
+    const confirmed = window.confirm(
+      `Effectuer un prestige et gagner ${reward} point(s) ? Or, niveau, améliorations et engrenages seront réinitialisés ; les points et bonus permanents seront conservés.`
+    );
+    if (!confirmed) return;
+
+    state.prestige += reward;
+    state.gold = getStartingGold();
+    state.xp = 0;
+    state.level = 1;
+    state.energy = ENERGY_CAPACITY;
+    state.rotations = 0;
+    state.prestigeHoldSeconds = 0;
+    state.challengeEnergySeconds = 0;
+    state.mainSpeed = 0;
+    state.motorUnlocked = false;
+    state.motorOn = false;
+    state.specialization = null;
+    state.specializationSwitches = 0;
+    state.selectedGear = null;
+    state.movingGearId = null;
+    state.hoveredGearId = null;
+    state.upgrades = {
+      maxSpeed: 0, inertia: 0, xpIncome: 0, goldIncome: 0,
+      manualForce: 0, torque: 0, consumption: 0
+    };
+    state.purchases = {
+      standard: 0, small: 0, mini: 0, large: 0, giant: 0,
+      energyGenerator: 0, prestigeGenerator: 0,
+      reinforced: 0, planetary: 0
+    };
+    state.nextId = 1;
+    state.gears = [{
+      id: 0, type: "core", nx: 0.49, ny: 0.51, angle: 0,
+      parentId: null, cost: 0, depth: 0, rotationProgress: 0
+    }];
+    pointerDown = false;
+    spaceDown = false;
+    goldPopups = [];
+    activeShopTab = "upgrades";
+    hasUpgradeNotification = false;
+    lastAvailableUpgradeKeys = new Set();
+    shopSignature = "";
+    hint.innerHTML = '<span class="hint-key">CLIC / ESPACE</span> maintenus = tourner · bord = engrener · centre = gear-up';
+    shopInstruction.textContent = "Cliquez sur le bord pour engrener, ou près du centre pour superposer deux tailles différentes.";
+    cancelPlacementButton.hidden = true;
+    gearTrashTarget.hidden = true;
+    showToast(`Prestige effectué : +${reward} point(s). Les bonus permanents restent actifs.`);
+    renderUi();
+    draw();
+    save();
+  }
+
+  function isChallengeComplete(id) {
+    if (id === "first-turns") return state.rotations >= 100;
+    if (id === "gear-up") return state.gears.some((gear) => gear.coaxial);
+    if (id === "energy-loop") return state.challengeEnergySeconds >= 10;
+    return false;
+  }
+
+  function claimChallenge(id) {
+    const challenge = challenges.find((candidate) => candidate.id === id);
+    if (!challenge || state.claimedChallenges.includes(id) || !isChallengeComplete(id)) return;
+    state.claimedChallenges.push(id);
+    state.prestige += challenge.reward;
+    showToast(`Défi « ${challenge.name} » terminé : +${challenge.reward} points de prestige.`);
+    renderUi();
+    save();
   }
 
   function gearCost(type) {
@@ -358,18 +583,90 @@
     state.gold -= cost;
     state.purchases[type] += 1;
     state.movingGearId = null;
-    state.focusedGearId = null;
+    state.hoveredGearId = null;
     state.selectedGear = type;
     shopInstruction.textContent = "Cliquez sur le bord pour engrener, ou près du centre pour superposer deux tailles différentes.";
-    hint.innerHTML = '<span class="hint-key">PLACEMENT</span> bord = engrener · centre = gear-up';
+    hint.innerHTML = '<span class="hint-key">PLACEMENT</span> bord = engrener · centre = gear-up · Échap = annuler';
     showToast(`${details.name} acheté — choisissez son emplacement.`);
     renderUi();
+    save();
+  }
+
+  function cancelPlacement() {
+    const type = state.selectedGear;
+    if (!type) return;
+    const details = gearTypes[type];
+    const paid = Math.ceil(details.baseCost *
+      Math.pow(GEAR_COST_GROWTH, Math.max(0, state.purchases[type] - 1)));
+    state.gold += paid;
+    state.purchases[type] = Math.max(0, state.purchases[type] - 1);
+    state.selectedGear = null;
+    cancelPlacementButton.hidden = true;
+    shopInstruction.textContent = "Cliquez sur le bord pour engrener, ou près du centre pour superposer deux tailles différentes.";
+    hint.innerHTML = '<span class="hint-key">CLIC / ESPACE</span> maintenus = tourner · bord = engrener · centre = gear-up';
+    showToast(`${details.name} : pose annulée, ${money.format(paid)} ◈ remboursés.`);
+    renderUi();
+    draw();
     save();
   }
 
   function upgradeCost(upgrade) {
     if (upgrade.id === "motor") return upgrade.baseCost;
     return Math.ceil(upgrade.baseCost * Math.pow(upgrade.growth, state.upgrades[upgrade.id] || 0));
+  }
+
+  function getUpgradePreview(upgrade) {
+    const level = state.upgrades[upgrade.id] || 0;
+    if (level >= upgrade.maxLevel) return "Plafond atteint";
+    switch (upgrade.id) {
+      case "maxSpeed":
+        return `Vitesse max : ${(getMaxSpeed() * 60 / TAU).toFixed(0)} → ${(2.2 * (1 + (level + 1) * 0.1) * 60 / TAU).toFixed(0)} tr/min`;
+      case "inertia":
+        return `Décélération : ${getCoastLoss(level).toFixed(2)} → ${getCoastLoss(level + 1).toFixed(2)} rad/s²`;
+      case "xpIncome":
+      case "goldIncome": {
+        const specializationBonus = isSpecializedAs("productivity") ? 1.2 : 1;
+        const multiplier = Math.pow(1.2, level) * specializationBonus;
+        return `Multiplicateur : ${multiplier.toFixed(2)}× → ${(multiplier * 1.2).toFixed(2)}×`;
+      }
+      case "manualForce": {
+        const bonus = isSpecializedAs("mechanics") ? 1.2 : 1;
+        const permanent = state.permanentUpgrades.manualTorque * 0.5;
+        return `Force max : ${getManualTorque().toFixed(1)} → ${((2.4 + permanent + (level + 1) * 0.9) * bonus).toFixed(1)} TQ`;
+      }
+      case "torque": {
+        const bonus = isSpecializedAs("mechanics") ? 1.2 : 1;
+        return `Couple moteur max : ${getMotorNominalTorque().toFixed(1)} → ${(3.2 * (1 + (level + 1) * 0.45) * bonus).toFixed(1)} TQ`;
+      }
+      case "consumption": {
+        const current = Math.max(.22, 1 - level * 0.15);
+        const next = Math.max(.22, 1 - (level + 1) * 0.15);
+        return `Consommation : ${Math.round(current * 100)}% → ${Math.round(next * 100)}% du tarif de base`;
+      }
+      default:
+        return upgrade.description;
+    }
+  }
+
+  function specializationSwitchCost() {
+    return state.specialization ?
+      Math.min(10000, Math.ceil(250 * Math.pow(1.5, state.specializationSwitches))) : 0;
+  }
+
+  function chooseSpecialization(type) {
+    if (!Object.hasOwn(specializations, type) || state.level < 5) return;
+    if (state.specialization === type) return;
+    const cost = specializationSwitchCost();
+    if (state.gold < cost) {
+      showToast(`Or insuffisant — ${money.format(cost)} ◈ requis pour changer de spécialisation.`);
+      return;
+    }
+    state.gold -= cost;
+    if (state.specialization) state.specializationSwitches += 1;
+    state.specialization = type;
+    showToast(`${specializations[type].name} activé${cost ? ` — ${money.format(cost)} ◈ dépensés` : ""}.`);
+    renderUi();
+    save();
   }
 
   function showToast(message) {
@@ -382,7 +679,9 @@
   function getAvailableUpgradeKeys() {
     return upgrades
       .filter((upgrade) => (!upgrade.requiresMotor || state.motorUnlocked) &&
-        !(upgrade.once && state.motorUnlocked) && state.gold >= upgradeCost(upgrade))
+        !(upgrade.once && state.motorUnlocked) &&
+        (upgrade.once || (state.upgrades[upgrade.id] || 0) < upgrade.maxLevel) &&
+        state.gold >= upgradeCost(upgrade))
       .map((upgrade) => `${upgrade.id}:${state.upgrades[upgrade.id] || 0}`);
   }
 
@@ -418,22 +717,42 @@
   function renderShop() {
     const signature = JSON.stringify([
       state.level, state.selectedGear, state.upgrades,
-      state.purchases, state.motorUnlocked, state.gears.length, state.prestige
+      state.purchases, state.motorUnlocked, state.gears.length, state.prestige,
+      state.specialization, state.permanentUpgrades
     ]);
     if (signature !== shopSignature) {
       shopSignature = signature;
       upgradeList.replaceChildren();
+      let group;
       for (const upgrade of upgrades) {
         if (upgrade.requiresMotor && !state.motorUnlocked) continue;
         const level = state.upgrades[upgrade.id] || 0;
         const unavailable = upgrade.once && state.motorUnlocked;
+        if (!group || group.dataset.category !== upgrade.category) {
+          group = document.createElement("section");
+          group.className = "upgrade-group";
+          group.dataset.category = upgrade.category;
+          const heading = document.createElement("h3");
+          const categoryUpgrades = upgrades.filter((item) =>
+            item.category === upgrade.category && !item.once &&
+            (!item.requiresMotor || state.motorUnlocked)
+          );
+          const currentLevel = categoryUpgrades.reduce((sum, item) =>
+            sum + (state.upgrades[item.id] || 0), 0);
+          const categoryCap = categoryUpgrades.reduce((sum, item) => sum + item.maxLevel, 0);
+          heading.textContent = categoryCap ?
+            `${upgrade.category} · ${currentLevel}/${categoryCap}` : upgrade.category;
+          group.append(heading);
+          upgradeList.append(group);
+        }
         const button = document.createElement("button");
         button.type = "button";
         button.className = "upgrade-item";
         button.dataset.upgradeId = upgrade.id;
-        button.innerHTML = `<span class="item-icon">${upgrade.icon}</span><span class="item-copy"><strong>${upgrade.name}</strong><small>${unavailable ? "Moteur installé" : upgrade.description}</small></span><span class="item-cost">${unavailable ? "OK" : `${money.format(upgradeCost(upgrade))} ◈`}${!upgrade.once ? `<small>NIV. ${level}</small>` : ""}</span>`;
+        const capped = !upgrade.once && level >= upgrade.maxLevel;
+        button.innerHTML = `<span class="item-icon">${upgrade.icon}</span><span class="item-copy"><strong>${upgrade.name}</strong><small>${unavailable ? "Moteur installé" : upgrade.description}</small>${!upgrade.once ? `<small class="upgrade-preview">${getUpgradePreview(upgrade)}</small>` : ""}</span><span class="item-cost">${unavailable ? "OK" : capped ? "MAX" : `${money.format(upgradeCost(upgrade))} ◈`}${!upgrade.once ? `<small>NIV. ${level}/${upgrade.maxLevel}</small>` : ""}</span>`;
         button.addEventListener("click", (event) => buyUpgrade(upgrade, event.shiftKey));
-        upgradeList.append(button);
+        group.append(button);
       }
 
       const renderGearCards = (container, gearTypesToRender) => {
@@ -442,6 +761,9 @@
           const unlocked = state.level >= details.level;
           const inService = details.special && state.gears.some((gear) => gear.type === type);
           const alreadySelected = details.special && state.selectedGear === type;
+          const projectedMass = details.mass + (type === "prestigeGenerator" ? state.prestige : 0);
+          const coreSpeedRatio = gearRadius(state.gears[0]) / details.radius;
+          const coreLoad = projectedMass * 0.18 * coreSpeedRatio;
           const gearStats = type === "energyGenerator" ?
             `+${details.energyPerRotation} É / rotation · aucun gain d’or/EXP · ${details.mass} kg` :
             type === "prestigeGenerator" ?
@@ -451,9 +773,22 @@
           button.type = "button";
           button.className = `gear-item${state.selectedGear === type ? " selected" : ""}${unlocked ? "" : " locked"}`;
           button.dataset.gearType = type;
+          const maxCoreRotations = getMaxSpeed() * coreSpeedRatio / TAU;
+          const goldAtMax = maxCoreRotations * details.goldPerRotation *
+            Math.pow(1.2, state.upgrades.goldIncome) *
+            (isSpecializedAs("productivity") ? 1.2 : 1);
+          const xpAtMax = maxCoreRotations * details.xpPerRotation *
+            Math.pow(1.2, state.upgrades.xpIncome) *
+            (isSpecializedAs("productivity") ? 1.2 : 1);
+          const energyAtMax = maxCoreRotations * (details.energyPerRotation || 0);
+          const placementPreview = type === "prestigeGenerator" ?
+            `Sur la roue centrale : +${coreLoad.toFixed(2)} TQ · ~${maxCoreRotations.toFixed(1)} tr/s à vitesse max` :
+            type === "energyGenerator" ?
+              `Sur la roue centrale : +${coreLoad.toFixed(2)} TQ · ~${energyAtMax.toFixed(1)} É/s à vitesse max` :
+              `Sur la roue centrale : +${coreLoad.toFixed(2)} TQ · ~${goldAtMax.toFixed(1)} or/s et ${xpAtMax.toFixed(1)} EXP/s à vitesse max`;
           const specialStatus = inService ? "En service" : alreadySelected ? "À placer" :
             unlocked ? `${state.purchases[type]} acheté(s)` : "Verrouillé";
-          button.innerHTML = `<span class="item-icon" style="color:${details.color}">${details.icon}</span><span class="item-copy"><strong>${details.name}</strong><small>Ø ${details.diameter} · ${gearStats}</small></span><span class="item-cost">${unlocked ? `${money.format(gearCost(type))} ◈` : `<span class="gear-level">NIV. ${details.level}</span>`}<small>${specialStatus}</small><kbd class="gear-hotkey" aria-hidden="true">${gearHotkeys.get(type)}</kbd></span>`;
+          button.innerHTML = `<span class="item-icon" style="color:${details.color}">${details.icon}</span><span class="item-copy"><strong>${details.name}</strong><small>Ø ${details.diameter} · ${gearStats}</small><small class="gear-preview">${placementPreview}</small></span><span class="item-cost">${unlocked ? `${money.format(gearCost(type))} ◈` : `<span class="gear-level">NIV. ${details.level}</span>`}<small>${specialStatus}</small><kbd class="gear-hotkey" aria-hidden="true">${gearHotkeys.get(type)}</kbd></span>`;
           button.title = `Acheter ${details.name} avec la touche ${gearHotkeys.get(type)}`;
           button.addEventListener("click", () => buyGear(type));
           container.append(button);
@@ -465,7 +800,9 @@
 
     for (const button of upgradeList.querySelectorAll("[data-upgrade-id]")) {
       const upgrade = upgrades.find((item) => item.id === button.dataset.upgradeId);
-      button.disabled = (upgrade.once && state.motorUnlocked) || state.gold < upgradeCost(upgrade);
+      button.disabled = (upgrade.once && state.motorUnlocked) ||
+        (!upgrade.once && (state.upgrades[upgrade.id] || 0) >= upgrade.maxLevel) ||
+        state.gold < upgradeCost(upgrade);
     }
     for (const button of document.querySelectorAll("[data-gear-type]")) {
       const type = button.dataset.gearType;
@@ -493,10 +830,13 @@
     const needed = next;
     document.querySelector("#xp-progress").style.width = `${Math.min(100, progress / needed * 100)}%`;
     document.querySelector("#xp-progress-label").textContent = `${money.format(Math.max(0, Math.floor(progress)))} / ${money.format(needed)} EXP`;
-    const energyRate = getEnergyGenerationRate() - getMotorConsumption();
+    const energyGeneration = getEnergyGenerationRate();
+    const motorConsumption = getMotorConsumption();
+    const energyRate = energyGeneration - motorConsumption;
+    const displayedEnergyRate = Math.abs(energyRate) < 0.005 ? 0 : energyRate;
     const energyRateLabel = state.energy >= ENERGY_CAPACITY && energyRate > 0 ?
-      `Pleine · surplus +${energyRate.toFixed(1)} É/s` :
-      `${energyRate >= 0 ? "+" : ""}${energyRate.toFixed(1)} É/s`;
+      `Gén. +${energyGeneration.toFixed(2)} · moteur −${motorConsumption.toFixed(2)} · réserve pleine` :
+      `Gén. +${energyGeneration.toFixed(2)} · moteur −${motorConsumption.toFixed(2)} · solde ${displayedEnergyRate >= 0 ? "+" : ""}${displayedEnergyRate.toFixed(2)} É/s`;
     document.querySelector("#energy-state").textContent = energyRateLabel;
     const energyRatio = state.energy / ENERGY_CAPACITY;
     document.querySelector("#energy-progress").style.width = `${energyRatio * 100}%`;
@@ -512,50 +852,253 @@
     document.querySelector("#prestige-status").textContent = state.level < 6 ?
       "Débloqué au niveau 6" : prestigeGears.length === 0 ? "Achetez un générateur" :
         `${prestigeSpeed.toFixed(1)} / 5 tr/s · ${Math.floor(state.prestigeHoldSeconds)} / 10 s`;
+    const resetButton = document.querySelector("#prestige-reset-button");
+    const resetReward = getPrestigeReward();
+    resetButton.disabled = resetReward === 0;
+    resetButton.textContent = resetReward > 0 ?
+      `Effectuer un prestige · +${resetReward} point${resetReward > 1 ? "s" : ""}` :
+      `Prestige disponible au niveau 10 · niv. ${state.level}/10`;
+    document.querySelector("#prestige-reset-status").textContent = resetReward > 0 ?
+      "Le cycle recommence au niveau 1. Vos points de prestige, défis réclamés et bonus permanents sont conservés." :
+      `Encore ${money.format(Math.max(0, levelThreshold() - state.xp))} EXP avant le niveau suivant ; les points du prochain prestige augmentent tous les 3 niveaux après le niveau 10.`;
     document.querySelector("#motor-button").disabled = !state.motorUnlocked;
     document.querySelector("#motor-button").classList.toggle("enabled", state.motorOn);
     document.querySelector("#motor-label").textContent = state.motorUnlocked ? (state.motorOn ? "MOTEUR ACTIF" : "MOTEUR ARRÊTÉ") : "MOTEUR VERROUILLÉ";
     const badge = document.querySelector(".stage-badge");
     const running = Math.abs(state.mainSpeed) > 0.08;
     badge.classList.toggle("running", running);
-    document.querySelector("#machine-status").textContent = state.movingGearId !== null ? "DÉPLACEMENT À CHOISIR" :
+    document.querySelector("#machine-status").textContent = state.movingGearId !== null ? "DÉPLACEMENT EN COURS" :
       state.selectedGear ? "EMPLACEMENT À CHOISIR" :
         state.motorOn ? "MOTEUR EN MARCHE" : running ? "TRANSMISSION ACTIVE" : "SYSTÈME AU REPOS";
     document.querySelector("#gold-rate").textContent = `+${getGoldIncomeRate().toFixed(1)} /s`;
     document.querySelector("#xp-rate").textContent = `+${getXpIncomeRate().toFixed(1)} /s`;
-    const manualTorque = getActiveManualTorque();
-    const manualActive = isManualActive();
-    const totalTorque = getAvailableCombinedTorque(manualTorque);
-    const forceRatio = totalTorque / Math.max(getTorqueDemand(), 0.01);
-    const needsStamina = manualActive && forceRatio < 1;
-    staminaCursor.classList.toggle("visible", needsStamina);
-    stage.classList.toggle("manual-active", pointerDown);
-    const staminaPosition = pointerDown ? pointer : gearCenter(state.gears[0]);
-    staminaCursor.style.left = `${staminaPosition.x}px`;
-    staminaCursor.style.top = `${staminaPosition.y}px`;
-    staminaCursor.style.setProperty("--stamina", `${state.stamina}`);
-    document.querySelector("#stamina-value").textContent = `${Math.ceil(state.stamina)}%`;
-    renderGearActions();
+    document.querySelector("#next-objective").textContent = getNextObjective();
+    renderSpecialization();
+    renderChallenges();
+    renderPrestigeUpgrades();
+    cancelPlacementButton.hidden = state.selectedGear === null;
+    renderGearHover();
     renderMotorStats();
     renderShop();
   }
 
-  function renderGearActions() {
-    const gear = state.gears.find((candidate) => candidate.id === state.focusedGearId);
-    if (!gear || state.selectedGear || state.movingGearId !== null) {
-      gearActions.hidden = true;
+  function getNextObjective() {
+    if (state.selectedGear) return `Placez votre ${gearTypes[state.selectedGear].name.toLowerCase()} dans l’atelier.`;
+    if (state.movingGearId !== null) return "Déposez l’engrenage déplacé sur un nouvel emplacement valide.";
+    if (state.level >= 5 && !state.specialization) return "Choisissez votre spécialisation : revenus ou puissance mécanique.";
+    if (state.level < 6) {
+      const milestones = [
+        { level: 2, label: "débloquer les engrenages standard et petit" },
+        { level: 3, label: "débloquer le mini et le générateur d’énergie" },
+        { level: 4, label: "débloquer l’engrenage large" },
+        { level: 5, label: "choisir une spécialisation d’atelier" },
+        { level: 6, label: "débloquer le géant et le générateur de prestige" }
+      ];
+      const milestone = milestones.find((item) => item.level > state.level);
+      const remainingXp = Math.max(0, levelThreshold() - state.xp);
+      const motorHint = state.level >= 3 && !state.motorUnlocked ?
+        ` Le moteur est aussi disponible pour ${money.format(upgrades.find((item) => item.id === "motor").baseCost)} ◈.` : "";
+      return `Niveau ${milestone.level} : ${milestone.label} · ${money.format(remainingXp)} EXP restantes.${motorHint}`;
+    }
+
+    if (state.level < 10) {
+      const prestigeGear = state.gears.find((gear) => gear.type === "prestigeGenerator");
+      return prestigeGear ?
+        `Prestige : atteindre le niveau 10 · ${money.format(Math.max(0, levelThreshold() - state.xp))} EXP restantes.` :
+        `Générateur de prestige disponible. Le reset de prestige se débloque au niveau 10 (${money.format(Math.max(0, levelThreshold() - state.xp))} EXP jusqu’au prochain niveau).`;
+    }
+
+    if (getPrestigeReward() > 0) {
+      return `Prestige disponible : recommencer au niveau 1 pour gagner ${getPrestigeReward()} point(s).`;
+    }
+    const prestigeGear = state.gears.find((gear) => gear.type === "prestigeGenerator");
+    if (!prestigeGear) return "Prestige : achetez et placez le générateur de prestige.";
+    const prestigeSpeed = getRotationsPerSecond(prestigeGear);
+    if (prestigeSpeed < 5) return `Prestige : atteindre 5 tr/s sur le générateur (actuel ${prestigeSpeed.toFixed(1)} tr/s).`;
+    return `Prestige : maintenir le générateur à 5 tr/s · ${Math.floor(state.prestigeHoldSeconds)} / 10 s.`;
+  }
+
+  function renderChallenges() {
+    const list = document.querySelector("#challenge-list");
+    const signature = JSON.stringify([
+      Math.floor(state.rotations),
+      state.gears.some((gear) => gear.coaxial),
+      Math.floor(state.challengeEnergySeconds),
+      state.claimedChallenges
+    ]);
+    if (signature === challengeSignature) return;
+    challengeSignature = signature;
+    list.replaceChildren();
+    for (const challenge of challenges) {
+      const claimed = state.claimedChallenges.includes(challenge.id);
+      const complete = isChallengeComplete(challenge.id);
+      const progress = challenge.id === "first-turns" ?
+        `${money.format(Math.min(100, Math.floor(state.rotations)))} / 100 rotations` :
+        challenge.id === "gear-up" ?
+          complete ? "Gear-up installé" : "Aucun gear-up installé" :
+          `${Math.floor(state.challengeEnergySeconds)} / 10 secondes`;
+      const card = document.createElement("article");
+      card.className = `challenge-card${complete ? " complete" : ""}${claimed ? " claimed" : ""}`;
+      const heading = document.createElement("div");
+      heading.className = "challenge-heading";
+      const title = document.createElement("strong");
+      title.textContent = challenge.name;
+      const status = document.createElement("span");
+      status.textContent = claimed ? "RÉCLAMÉ" : complete ? "TERMINÉ" : "EN COURS";
+      heading.append(title, status);
+      const description = document.createElement("p");
+      description.textContent = challenge.description;
+      const progressLabel = document.createElement("small");
+      progressLabel.textContent = progress;
+      const progressTrack = document.createElement("span");
+      progressTrack.className = "challenge-progress";
+      progressTrack.setAttribute("role", "progressbar");
+      progressTrack.setAttribute("aria-label", `Progression du défi ${challenge.name}`);
+      progressTrack.setAttribute("aria-valuemin", "0");
+      progressTrack.setAttribute("aria-valuemax", "100");
+      const progressBar = document.createElement("span");
+      const progressValue = challenge.id === "first-turns" ?
+        Math.min(1, state.rotations / 100) :
+        challenge.id === "gear-up" ? Number(complete) :
+          Math.min(1, state.challengeEnergySeconds / 10);
+      progressBar.style.width = `${progressValue * 100}%`;
+      progressTrack.setAttribute("aria-valuenow", `${Math.round(progressValue * 100)}`);
+      progressTrack.append(progressBar);
+      const claimButton = document.createElement("button");
+      claimButton.type = "button";
+      claimButton.disabled = !complete || claimed;
+      claimButton.textContent = claimed ? "Récompense reçue" :
+        `Réclamer · +${challenge.reward} prestige`;
+      claimButton.addEventListener("click", () => claimChallenge(challenge.id));
+      card.append(heading, description, progressLabel, progressTrack, claimButton);
+      list.append(card);
+    }
+  }
+
+  function renderPrestigeUpgrades() {
+    const list = document.querySelector("#prestige-upgrades-list");
+    const signature = JSON.stringify([state.prestige, state.permanentUpgrades]);
+    if (signature !== prestigeUpgradeSignature) {
+      prestigeUpgradeSignature = signature;
+      list.replaceChildren();
+      for (const upgrade of prestigeUpgrades) {
+        const level = state.permanentUpgrades[upgrade.id];
+        const maxed = level >= upgrade.maxLevel;
+        const cost = prestigeUpgradeCost(upgrade);
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "prestige-upgrade";
+        button.disabled = maxed || state.prestige < cost;
+        const copy = document.createElement("span");
+        copy.className = "item-copy";
+        const title = document.createElement("strong");
+        title.textContent = upgrade.name;
+        const description = document.createElement("small");
+        description.textContent = upgrade.description;
+        copy.append(title, description);
+        const costLabel = document.createElement("span");
+        costLabel.className = "item-cost";
+        costLabel.textContent = maxed ? "MAX" : `${cost} prestige`;
+        const levelLabel = document.createElement("small");
+        levelLabel.textContent = `NIV. ${level}/${upgrade.maxLevel}`;
+        costLabel.append(levelLabel);
+        button.append(copy, costLabel);
+        button.addEventListener("click", () => buyPrestigeUpgrade(upgrade.id));
+        list.append(button);
+      }
+    }
+    document.querySelector("#prestige-balance").textContent =
+      `${Math.floor(state.prestige)} point(s) disponibles`;
+  }
+
+  function renderSpecialization() {
+    const status = document.querySelector("#specialization-status");
+    const lock = document.querySelector("#specialization-lock");
+    const cost = specializationSwitchCost();
+    lock.hidden = state.level >= 5;
+    status.textContent = state.level < 5 ?
+      "Débloquée au niveau 5. Choisissez une voie ; vous pourrez la changer plus tard contre de l’or." :
+      state.specialization ?
+        `Active : ${specializations[state.specialization].name}. Changement : ${money.format(cost)} ◈.` :
+        "Choisissez une voie. Le premier choix est gratuit.";
+    for (const button of document.querySelectorAll("[data-specialization]")) {
+      const type = button.dataset.specialization;
+      const selected = state.specialization === type;
+      button.classList.toggle("selected", selected);
+      button.setAttribute("aria-pressed", `${selected}`);
+      button.disabled = state.level < 5 || selected || state.gold < cost;
+      button.querySelector(".specialization-cost").textContent = selected ?
+        "Active" : cost === 0 ? "Choisir gratuitement" : `Changer · ${money.format(cost)} ◈`;
+    }
+  }
+
+  function renderGearHover() {
+    const gearId = state.movingGearId ?? state.hoveredGearId;
+    const gear = state.gears.find((candidate) => candidate.id === gearId);
+    if (!gear) {
+      gearHoverName.hidden = true;
       return;
     }
-    const hasDependents = state.gears.some((candidate) => candidate.parentId === gear.id);
-    document.querySelector("#move-gear-button").hidden = hasDependents;
-    const center = gearCenter(gear);
-    const panelWidth = Math.min(gearActions.getBoundingClientRect().width || 76, width - 16);
-    const left = Math.max(8, Math.min(width - panelWidth - 8, center.x));
-    const panelHeight = gearActions.getBoundingClientRect().height || 36;
-    const top = Math.min(height - panelHeight - 8, center.y + gearRadius(gear) + 8);
-    gearActions.style.left = `${left}px`;
-    gearActions.style.top = `${Math.max(8, top)}px`;
-    gearActions.hidden = false;
+    const center = state.movingGearId !== null ? pointer : gearCenter(gear);
+    const name = gear.id === 0 ? "Roue centrale" : gearTypes[gear.type].name;
+    if (gearHoverName.textContent !== name) gearHoverName.textContent = name;
+    const labelWidth = gearHoverName.getBoundingClientRect().width || 140;
+    gearHoverName.style.left = `${Math.max(labelWidth / 2 + 8, Math.min(width - labelWidth / 2 - 8, center.x))}px`;
+    gearHoverName.style.top = `${Math.max(8, center.y - gearRadius(gear) - 8)}px`;
+    gearHoverName.hidden = false;
+  }
+
+  function renderPlacementPreview(type, candidate, movingGear) {
+    if (!type) {
+      placementPreviewElement.hidden = true;
+      lastPlacementPreview = "";
+      return;
+    }
+    let text;
+    if (!candidate || candidate.invalid) {
+      text = candidate?.invalid === "size" ?
+        "Un gear-up nécessite deux tailles différentes." :
+        "Survolez le bord ou le centre d’un engrenage pour prévisualiser la pose.";
+    } else {
+      const details = gearTypes[type];
+      const parentRatio = getGearSpeedRatio(candidate.parent);
+      const newRatio = parentRatio * (candidate.coaxial ? 1 :
+        gearRadius(candidate.parent) / details.radius);
+      const previousRatio = movingGear ? getGearSpeedRatio(movingGear) : 0;
+      const loadDelta = getGearWeight({ id: -1, type }) * 0.18 * (newRatio - previousRatio);
+      const projectedDemand = Math.max(0.01, getTorqueDemand() + loadDelta);
+      const availableTorque = getAvailableCombinedTorque(getManualTorque());
+      const projectedSpeed = getMaxSpeed() *
+        Math.min(1, availableTorque / projectedDemand);
+      let projectedGold = 0;
+      let projectedXp = 0;
+      let projectedEnergy = 0;
+      for (const gear of state.gears) {
+        if (gear.id === movingGear?.id) continue;
+        const rotations = projectedSpeed * getGearSpeedRatio(gear) / TAU;
+        projectedGold += rotations * getGearGoldPerRotation(gear);
+        projectedXp += rotations * getGearXpPerRotation(gear);
+        projectedEnergy += rotations * (gearTypes[gear.type]?.energyPerRotation || 0);
+      }
+      const addedRotations = projectedSpeed * newRatio / TAU;
+      projectedGold += addedRotations * details.goldPerRotation;
+      projectedXp += addedRotations * details.xpPerRotation;
+      projectedEnergy += addedRotations * (details.energyPerRotation || 0);
+      projectedGold *= Math.pow(1.2, state.upgrades.goldIncome) *
+        (isSpecializedAs("productivity") ? 1.2 : 1);
+      projectedXp *= Math.pow(1.2, state.upgrades.xpIncome) *
+        (isSpecializedAs("productivity") ? 1.2 : 1);
+      text = `Couple ${loadDelta >= 0 ? "+" : ""}${loadDelta.toFixed(2)} TQ · cible avec effort ${Math.floor(projectedSpeed / getMaxSpeed() * 100)}% · ${projectedGold.toFixed(1)} or/s · ${projectedXp.toFixed(1)} EXP/s`;
+      if (details.energyPerRotation) text += ` · ${projectedEnergy.toFixed(1)} É/s`;
+      if (type === "prestigeGenerator") {
+        text += ` · générateur à ${addedRotations.toFixed(1)} tr/s`;
+      }
+    }
+    if (text !== lastPlacementPreview) {
+      placementPreviewElement.textContent = text;
+      lastPlacementPreview = text;
+    }
+    placementPreviewElement.hidden = false;
   }
 
   function renderMotorStats() {
@@ -567,7 +1110,7 @@
     document.querySelector("#motor-stat-status").textContent =
       !state.motorUnlocked ? "Moteur non débloqué — force du joueur seule" :
         state.motorOn ?
-          `Moteur actif · réglage ${state.motorPower}% · couple max lié à l’énergie ${Math.floor(energyTorqueFactor * 100)}%` :
+          `Moteur actif · puissance fixe 100% · couple max lié à l’énergie ${Math.floor(energyTorqueFactor * 100)}%` :
           `Moteur installé · arrêté · couple max lié à l’énergie ${Math.floor(energyTorqueFactor * 100)}%`;
     document.querySelector("#motor-produced-torque").textContent =
       `${motorTorque.toFixed(2)} / ${ratedMotorTorque.toFixed(2)} TQ`;
@@ -576,17 +1119,13 @@
     document.querySelector("#torque-demand-stat").textContent = `${getTorqueDemand().toFixed(2)} TQ`;
     document.querySelector("#combined-torque-stat").textContent = `${combinedTorque.toFixed(2)} TQ`;
     document.querySelector("#motor-consumption-stat").textContent = `${getMotorConsumption().toFixed(2)} É/s`;
-    const staminaValue = Math.floor(state.stamina);
-    document.querySelector("#motor-stamina-stat").textContent = `${staminaValue}%`;
-    document.querySelector("#motor-stamina-bar").style.width = `${staminaValue}%`;
-    document.querySelector("#motor-stamina-bar").parentElement.setAttribute("aria-valuenow", `${staminaValue}`);
-    document.querySelector("#motor-power-label").textContent = `${state.motorPower}%`;
-    document.querySelector("#motor-power").disabled = !state.motorUnlocked;
   }
 
   function buyUpgrade(upgrade, buyMaximum = false) {
     let bought = 0;
-    while (state.gold >= upgradeCost(upgrade) && !(upgrade.once && state.motorUnlocked)) {
+    while (state.gold >= upgradeCost(upgrade) &&
+        !(upgrade.once && state.motorUnlocked) &&
+        (upgrade.once || state.upgrades[upgrade.id] < upgrade.maxLevel)) {
       state.gold -= upgradeCost(upgrade);
       if (upgrade.id === "motor") state.motorUnlocked = true;
       else state.upgrades[upgrade.id] += 1;
@@ -690,7 +1229,7 @@
       movingGear.depth = placement.parent.depth + (placement.coaxial ? 0 : 1);
       movingGear.coaxial = placement.coaxial === true;
       state.movingGearId = null;
-      state.focusedGearId = movingGear.id;
+      state.hoveredGearId = movingGear.id;
       showToast(`${details.name} déplacé.`);
     } else {
       state.gears.push({
@@ -704,7 +1243,6 @@
         rotationProgress: 0
       });
       state.selectedGear = null;
-      state.focusedGearId = null;
       showToast(placement.coaxial ?
         `${details.name} monté sur le même axe — gear-up prêt.` :
         `${details.name} installé — il transmet maintenant le mouvement.`);
@@ -731,16 +1269,31 @@
     }
     const removed = state.gears.filter((candidate) => descendants.has(candidate.id));
     state.gears = state.gears.filter((candidate) => !descendants.has(candidate.id));
-    if (descendants.has(state.focusedGearId)) state.focusedGearId = null;
     if (descendants.has(state.movingGearId)) state.movingGearId = null;
+    if (descendants.has(state.hoveredGearId)) state.hoveredGearId = null;
     for (const item of removed) {
       const type = item.type;
-      state.gold += Math.floor(item.cost * 0.7);
+      state.gold += item.cost;
       state.purchases[type] = Math.max(0, state.purchases[type] - 1);
     }
-    showToast(`${removed.length} engrenage(s) retiré(s) — 70% de leur valeur remboursée.`);
+    showToast(`${removed.length} engrenage(s) retiré(s) — 100% de leur valeur remboursée.`);
     renderUi();
     save();
+  }
+
+  function getGearBranchIds(gearId) {
+    const branch = new Set([gearId]);
+    let grew = true;
+    while (grew) {
+      grew = false;
+      for (const gear of state.gears) {
+        if (branch.has(gear.parentId) && !branch.has(gear.id)) {
+          branch.add(gear.id);
+          grew = true;
+        }
+      }
+    }
+    return branch;
   }
 
   function gearAt(x, y) {
@@ -891,7 +1444,7 @@
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     drawGrid();
     for (const gear of state.gears) {
-      if (gear.parentId === null) continue;
+      if (gear.parentId === null || gear.id === state.movingGearId) continue;
       const parent = state.gears.find((candidate) => candidate.id === gear.parentId);
       if (!parent) continue;
       const a = gearCenter(parent), b = gearCenter(gear);
@@ -908,13 +1461,52 @@
       ctx.setLineDash([3, 5]); ctx.lineWidth = 1;
       ctx.stroke(); ctx.setLineDash([]);
     }
-    [...state.gears].sort((a, b) => gearRadius(b) - gearRadius(a)).forEach((gear) => drawGear(gear));
     const movingGear = state.movingGearId === null ? null :
       state.gears.find((gear) => gear.id === state.movingGearId);
+    const highlightRootId = state.movingGearId ?? state.hoveredGearId;
+    if (highlightRootId !== null) {
+      const branch = getGearBranchIds(highlightRootId);
+      for (const gear of state.gears) {
+        if (!branch.has(gear.id) || gear.id === state.movingGearId) continue;
+        const center = gearCenter(gear);
+        ctx.beginPath();
+        ctx.arc(center.x, center.y, gearRadius(gear) + 7, 0, TAU);
+        ctx.fillStyle = gear.id === highlightRootId ? "#e6a84522" : "#8bc9c71a";
+        ctx.fill();
+        ctx.strokeStyle = gear.id === highlightRootId ? "#e6a845aa" : "#8bc9c766";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
+    }
+    [...state.gears]
+      .filter((gear) => gear.id !== state.movingGearId)
+      .sort((a, b) => gearRadius(b) - gearRadius(a))
+      .forEach((gear) => drawGear(gear));
     const placementType = state.selectedGear || movingGear?.type;
     if (placementType) {
       const candidate = findPlacement(pointer.x, pointer.y, placementType, movingGear?.id ?? null);
-      if (candidate && !candidate.invalid) {
+      renderPlacementPreview(placementType, candidate, movingGear);
+      if (movingGear) {
+        const valid = candidate && !candidate.invalid;
+        const center = valid ? candidate : pointer;
+        if (valid) {
+          const parentCenter = gearCenter(candidate.parent);
+          ctx.beginPath();
+          ctx.arc(parentCenter.x, parentCenter.y, gearRadius(candidate.parent) + 7, 0, TAU);
+          ctx.fillStyle = "#e6a84514";
+          ctx.fill();
+          ctx.strokeStyle = "#e6a84588";
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        }
+        const ghost = {
+          ...movingGear,
+          id: -1,
+          nx: center.x / width,
+          ny: center.y / height
+        };
+        drawGear(ghost, valid ? .65 : .35);
+      } else if (candidate && !candidate.invalid) {
         const center = gearCenter(candidate.parent);
         ctx.beginPath();
         ctx.arc(center.x, center.y, gearRadius(candidate.parent) + 7, 0, TAU);
@@ -926,6 +1518,8 @@
         const ghost = { id: -1, type: placementType, nx: candidate.x / width, ny: candidate.y / height, angle: movingGear?.angle || 0 };
         drawGear(ghost, .48);
       }
+    } else {
+      renderPlacementPreview(null, null, null);
     }
     drawGoldPopups();
   }
@@ -942,27 +1536,13 @@
   }
 
   function update(dt) {
-    const inertia = state.upgrades.inertia;
-    const coastLoss = Math.max(.18, .62 * Math.pow(.84, inertia));
+    const coastLoss = getCoastLoss();
     const maxSpeed = getMaxSpeed();
     if (state.motorOn && state.energy <= 0) state.motorOn = false;
     const demand = getTorqueDemand();
-    const manualActive = isManualActive();
-    const manualTorque = manualActive && state.stamina > 0 ? getManualTorque() : 0;
-    const motorTorque = getActiveMotorTorque(manualTorque);
+    const manualTorque = getActiveManualTorque();
     const combinedTorque = getAvailableCombinedTorque(manualTorque);
-    const forceRatio = combinedTorque / Math.max(demand, 0.01);
-    const manualUnderpoweredAssist = manualActive && state.stamina > 0 && forceRatio < 1;
-    if (manualActive && state.stamina > 0) {
-      if (forceRatio < 1) {
-        const missingTorque = Math.max(0, demand - combinedTorque);
-        state.stamina = Math.max(0, state.stamina - missingTorque * dt);
-      } else {
-        state.stamina = Math.min(100, state.stamina + 3 * dt);
-      }
-    } else if (!manualActive) {
-      state.stamina = Math.min(100, state.stamina + 20 * dt);
-    }
+    const forceRatio = Math.min(1, combinedTorque / Math.max(demand, 0.01));
 
     const motorConsumption = getMotorConsumption(manualTorque);
     const energyGeneration = getEnergyGenerationRate();
@@ -973,11 +1553,11 @@
       state.motorOn = false;
       showToast("Énergie épuisée — le moteur s’est arrêté.");
     }
-    if (combinedTorque > 0 && (forceRatio >= 1 || manualUnderpoweredAssist)) {
-      const accelerationTime = forceRatio > 1.1 ? 2.5 : forceRatio >= 1 ? 5 : 8;
-      state.mainSpeed += maxSpeed / accelerationTime * dt;
+    const targetSpeed = maxSpeed * forceRatio;
+    if (targetSpeed >= state.mainSpeed) {
+      state.mainSpeed += (targetSpeed - state.mainSpeed) * Math.min(1, dt * 4);
     } else {
-      state.mainSpeed -= coastLoss * dt;
+      state.mainSpeed = Math.max(targetSpeed, state.mainSpeed - coastLoss * dt);
     }
     state.mainSpeed = Math.max(0, Math.min(maxSpeed, state.mainSpeed));
     state.gears[0].angle -= state.mainSpeed * dt;
@@ -988,8 +1568,10 @@
     let mainRevolutions = 0;
     let earnedGold = 0;
     let earnedXp = 0;
-    const goldMultiplier = Math.pow(1.2, state.upgrades.goldIncome);
-    const xpMultiplier = Math.pow(1.2, state.upgrades.xpIncome);
+    const goldMultiplier = Math.pow(1.2, state.upgrades.goldIncome) *
+      (isSpecializedAs("productivity") ? 1.2 : 1);
+    const xpMultiplier = Math.pow(1.2, state.upgrades.xpIncome) *
+      (isSpecializedAs("productivity") ? 1.2 : 1);
     for (const gear of state.gears) {
       const rotations = getRotationsPerSecond(gear) * dt;
       if (gear.id === 0) mainRevolutions = rotations;
@@ -1020,6 +1602,14 @@
       state.prestigeHoldSeconds = 0;
     }
 
+    const challengeEnergyGain = getEnergyGenerationRate() - getMotorConsumption();
+    const hasEnergyGenerator = state.gears.some((gear) => gear.type === "energyGenerator");
+    if (state.motorOn && state.energy > 0 && hasEnergyGenerator && challengeEnergyGain > 0) {
+      state.challengeEnergySeconds = Math.min(10, state.challengeEnergySeconds + dt);
+    } else {
+      state.challengeEnergySeconds = 0;
+    }
+
     for (const popup of goldPopups) popup.age += dt;
     goldPopups = goldPopups.filter((popup) => popup.age < 1.1);
   }
@@ -1029,33 +1619,119 @@
     return { x: event.clientX - rect.left, y: event.clientY - rect.top };
   }
 
+  function isPointerOverTrash(event) {
+    if (gearTrashTarget.hidden) return false;
+    const rect = gearTrashTarget.getBoundingClientRect();
+    return event.clientX >= rect.left && event.clientX <= rect.right &&
+      event.clientY >= rect.top && event.clientY <= rect.bottom;
+  }
+
+  function cancelPointerInteraction() {
+    state.movingGearId = null;
+    state.hoveredGearId = null;
+    gearTrashTarget.hidden = true;
+    pointerDown = false;
+    hint.innerHTML = '<span class="hint-key">CLIC / ESPACE</span> maintenus = tourner · bord = engrener · centre = gear-up';
+    renderUi();
+    draw();
+  }
+
+  function finishPointerInteraction(event) {
+    if (state.movingGearId !== null) {
+      const movingGear = state.gears.find((gear) => gear.id === state.movingGearId);
+      const dropOnTrash = isPointerOverTrash(event);
+      gearTrashTarget.hidden = true;
+      pointerDown = false;
+      if (dropOnTrash && movingGear) {
+        state.movingGearId = null;
+        state.hoveredGearId = null;
+        hint.innerHTML = '<span class="hint-key">CLIC / ESPACE</span> maintenus = tourner · bord = engrener · centre = gear-up';
+        if (window.confirm(`Supprimer ${gearTypes[movingGear.type].name} et récupérer 100% de sa valeur ?`)) {
+          removeGear(movingGear);
+        } else {
+          showToast("Suppression annulée — l’engrenage est resté en place.");
+        }
+      } else {
+        const point = getCanvasPoint(event);
+        placeGear(point.x, point.y);
+        if (state.movingGearId !== null) {
+          state.movingGearId = null;
+          hint.innerHTML = '<span class="hint-key">CLIC / ESPACE</span> maintenus = tourner · bord = engrener · centre = gear-up';
+        }
+        state.hoveredGearId = gearAt(point.x, point.y)?.id ?? null;
+      }
+    } else {
+      pointerDown = false;
+    }
+    renderUi();
+    draw();
+  }
+
   canvas.addEventListener("pointerdown", (event) => {
     const point = getCanvasPoint(event);
     pointer = point;
-    if (state.selectedGear || state.movingGearId !== null) {
+    if (state.selectedGear) {
       placeGear(point.x, point.y);
       draw();
       return;
     }
     const target = gearAt(point.x, point.y);
-    state.focusedGearId = target && target.id !== 0 ? target.id : null;
     canvas.focus({ preventScroll: true });
-    pointerDown = true;
     canvas.setPointerCapture(event.pointerId);
     event.preventDefault();
+    if (target && target.id !== 0 &&
+        !state.gears.some((gear) => gear.parentId === target.id)) {
+      state.movingGearId = target.id;
+      state.hoveredGearId = target.id;
+      pointerDown = false;
+      gearTrashTarget.hidden = false;
+      hint.innerHTML = '<span class="hint-key">DÉPLACEMENT</span> relâchez sur un nouvel emplacement ou sur la corbeille';
+      renderUi();
+      draw();
+      return;
+    }
+    state.hoveredGearId = target?.id ?? null;
+    pointerDown = true;
     renderUi();
   });
   canvas.addEventListener("pointermove", (event) => {
     pointer = getCanvasPoint(event);
-    if (state.selectedGear || state.movingGearId !== null) draw();
+    if (state.movingGearId === null) {
+      const targetId = gearAt(pointer.x, pointer.y)?.id ?? null;
+      if (targetId !== state.hoveredGearId) {
+        state.hoveredGearId = targetId;
+        renderGearHover();
+      }
+    } else {
+      renderGearHover();
+    }
+    draw();
   });
-  canvas.addEventListener("pointerup", () => { pointerDown = false; renderUi(); });
-  canvas.addEventListener("pointercancel", () => { pointerDown = false; renderUi(); });
-  canvas.addEventListener("lostpointercapture", () => { pointerDown = false; renderUi(); });
-  window.addEventListener("pointerup", () => { pointerDown = false; renderUi(); });
+  canvas.addEventListener("pointerleave", () => {
+    if (state.movingGearId !== null) return;
+    state.hoveredGearId = null;
+    renderGearHover();
+    draw();
+  });
+  canvas.addEventListener("pointerup", finishPointerInteraction);
+  canvas.addEventListener("pointercancel", cancelPointerInteraction);
+  canvas.addEventListener("lostpointercapture", () => {
+    if (state.movingGearId !== null) cancelPointerInteraction();
+    else pointerDown = false;
+  });
   window.addEventListener("keydown", (event) => {
     if (event.target instanceof Element && event.target.closest("input, textarea, select, [contenteditable='true']")) return;
     if (document.querySelector("#cheat-dialog").open) return;
+    if (event.key === "Escape") {
+      if (state.selectedGear !== null) {
+        event.preventDefault();
+        cancelPlacement();
+      } else if (state.movingGearId !== null) {
+        event.preventDefault();
+        cancelPointerInteraction();
+      }
+      return;
+    }
     if (event.code === "Space") {
       event.preventDefault();
       if (event.repeat || state.selectedGear || state.movingGearId !== null) return;
@@ -1079,7 +1755,12 @@
   window.addEventListener("blur", () => {
     pointerDown = false;
     spaceDown = false;
+    state.movingGearId = null;
+    state.hoveredGearId = null;
+    gearTrashTarget.hidden = true;
+    hint.innerHTML = '<span class="hint-key">CLIC / ESPACE</span> maintenus = tourner · bord = engrener · centre = gear-up';
     renderUi();
+    draw();
   });
 
   document.querySelector("#motor-button").addEventListener("click", () => {
@@ -1093,28 +1774,12 @@
     save();
   });
 
-  document.querySelector("#move-gear-button").addEventListener("click", () => {
-    const gear = state.gears.find((candidate) => candidate.id === state.focusedGearId);
-    if (!gear) return;
-    if (state.gears.some((candidate) => candidate.parentId === gear.id)) {
-      showToast("Déplacement impossible : un autre engrenage dépend de celui-ci.");
-      return;
-    }
-    state.movingGearId = gear.id;
-    state.focusedGearId = null;
-    hint.innerHTML = '<span class="hint-key">DÉPLACEMENT</span> cliquez sur un nouvel emplacement valide';
-    renderUi();
-    draw();
-  });
-  document.querySelector("#delete-gear-button").addEventListener("click", () => {
-    const gear = state.gears.find((candidate) => candidate.id === state.focusedGearId);
-    if (gear) removeGear(gear);
-  });
-  document.querySelector("#motor-power").addEventListener("input", (event) => {
-    state.motorPower = Number(event.currentTarget.value);
-    renderMotorStats();
-    save();
-  });
+  cancelPlacementButton.addEventListener("click", cancelPlacement);
+  document.querySelector("#prestige-reset-button").addEventListener("click", performPrestige);
+
+  for (const button of document.querySelectorAll("[data-specialization]")) {
+    button.addEventListener("click", () => chooseSpecialization(button.dataset.specialization));
+  }
 
   const cheatDialog = document.querySelector("#cheat-dialog");
   const cheatForm = document.querySelector("#cheat-form");
@@ -1173,7 +1838,10 @@
   }
 
   readSave();
-  document.querySelector("#motor-power").value = `${state.motorPower}`;
+  if (state.selectedGear) {
+    shopInstruction.textContent = "Cliquez sur le bord pour engrener, ou près du centre pour superposer deux tailles différentes.";
+    hint.innerHTML = '<span class="hint-key">PLACEMENT</span> bord = engrener · centre = gear-up · Échap = annuler';
+  }
   resizeCanvas();
   renderUi();
   window.addEventListener("resize", resizeCanvas);
