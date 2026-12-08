@@ -47,30 +47,33 @@
     { id: "energy-loop", name: "Boucle énergétique", description: "Faire tourner le moteur avec un bilan d’énergie positif pendant 10 secondes.", reward: 2 }
   ];
 
-  const state = {
-    gold: STARTING_GOLD,
-    xp: 0,
-    level: 1,
-    energy: ENERGY_CAPACITY,
-    rotations: 0,
-    prestige: 0,
-    prestigeHoldSeconds: 0,
-    challengeEnergySeconds: 0,
-    claimedChallenges: [],
-    permanentUpgrades: { startingGold: 0, manualTorque: 0 },
-    mainSpeed: 0,
-    motorUnlocked: false,
-    motorOn: false,
-    specialization: null,
-    specializationSwitches: 0,
-    selectedGear: null,
-    movingGearId: null,
-    hoveredGearId: null,
-    nextId: 1,
-    upgrades: { maxSpeed: 0, inertia: 0, xpIncome: 0, goldIncome: 0, manualForce: 0, torque: 0, consumption: 0 },
-    purchases: { standard: 0, small: 0, mini: 0, large: 0, giant: 0, energyGenerator: 0, prestigeGenerator: 0, reinforced: 0, planetary: 0 },
-    gears: [{ id: 0, type: "core", nx: 0.49, ny: 0.51, angle: 0, parentId: null, cost: 0, depth: 0, rotationProgress: 0 }]
-  };
+  function createInitialState() {
+    return {
+      gold: STARTING_GOLD,
+      xp: 0,
+      level: 1,
+      energy: ENERGY_CAPACITY,
+      rotations: 0,
+      prestige: 0,
+      prestigeHoldSeconds: 0,
+      challengeEnergySeconds: 0,
+      claimedChallenges: [],
+      permanentUpgrades: { startingGold: 0, manualTorque: 0 },
+      mainSpeed: 0,
+      motorUnlocked: false,
+      motorOn: false,
+      specialization: null,
+      specializationSwitches: 0,
+      selectedGear: null,
+      movingGearId: null,
+      hoveredGearId: null,
+      nextId: 1,
+      upgrades: { maxSpeed: 0, inertia: 0, xpIncome: 0, goldIncome: 0, manualForce: 0, torque: 0, consumption: 0 },
+      purchases: { standard: 0, small: 0, mini: 0, large: 0, giant: 0, energyGenerator: 0, prestigeGenerator: 0, reinforced: 0, planetary: 0 },
+      gears: [{ id: 0, type: "core", nx: 0.49, ny: 0.51, angle: 0, parentId: null, cost: 0, depth: 0, rotationProgress: 0 }]
+    };
+  }
+  const state = createInitialState();
 
   const canvas = document.querySelector("#machine-canvas");
   const ctx = canvas.getContext("2d");
@@ -1870,8 +1873,34 @@
 
   document.querySelector("#reset-button").addEventListener("click", () => {
     if (!window.confirm("Recommencer la partie ? Toute la progression sauvegardée sera effacée.")) return;
-    localStorage.removeItem(SAVE_KEY);
-    window.location.reload();
+    try {
+      localStorage.removeItem(SAVE_KEY);
+    } catch (error) {
+      console.error("Could not clear the CogCremental save.", error);
+      showToast("Impossible d’effacer la sauvegarde du navigateur.");
+      return;
+    }
+    Object.assign(state, createInitialState());
+    saveBlocked = false;
+    pointerDown = false;
+    spaceDown = false;
+    goldPopups = [];
+    activeShopTab = "upgrades";
+    hasUpgradeNotification = false;
+    lastAvailableUpgradeKeys = new Set();
+    challengeSignature = "";
+    prestigeUpgradeSignature = "";
+    shopSignature = "";
+    lastPlacementPreview = "";
+    cancelPlacementButton.hidden = true;
+    gearTrashTarget.hidden = true;
+    gearHoverName.hidden = true;
+    hint.innerHTML = '<span class="hint-key">CLIC / ESPACE</span> maintenus = tourner · bord = engrener · centre = gear-up';
+    shopInstruction.textContent = "Cliquez sur le bord pour engrener, ou près du centre pour superposer deux tailles différentes.";
+    renderUi();
+    draw();
+    lastSave = performance.now();
+    showToast("Nouvelle partie commencée ; la progression a été réinitialisée.");
   });
 
   function frame(now) {

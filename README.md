@@ -88,7 +88,8 @@ Puis ouvrez <http://localhost:8000>.
 - La progression est sauvegardée automatiquement dans le stockage local du
   navigateur toutes les 1,5 secondes. Le bouton 💾 force une sauvegarde
   immédiate. Les sauvegardes endommagées sont signalées et ne sont pas écrasées
-  automatiquement. Utilisez le bouton ↻ pour effacer la sauvegarde et recommencer.
+  automatiquement. Utilisez le bouton ↻ pour effacer la sauvegarde et recommencer
+  sans recharger la page.
 - Le menu **CHEAT** est masqué au démarrage. Entrez **↑ ↑ ↓ ↓ ← → ← →** pour
   l’activer et l’ouvrir ; entrez à nouveau la séquence pour le fermer et le
   masquer. Le code n’utilise ni B, ni A, ni Start. Le menu permet de modifier
