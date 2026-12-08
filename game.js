@@ -1607,7 +1607,10 @@
     }
     const targetSpeed = maxSpeed * forceRatio;
     if (targetSpeed >= state.mainSpeed) {
-      state.mainSpeed += (targetSpeed - state.mainSpeed) * Math.min(1, dt * 4);
+      const remainingSpeed = targetSpeed - state.mainSpeed;
+      state.mainSpeed = forceRatio === 1 && remainingSpeed <= maxSpeed * 1e-6 ?
+        maxSpeed :
+        state.mainSpeed + remainingSpeed * Math.min(1, dt * 4);
     } else {
       state.mainSpeed = Math.max(targetSpeed, state.mainSpeed - coastLoss * dt);
     }
