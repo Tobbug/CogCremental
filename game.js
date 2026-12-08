@@ -97,6 +97,7 @@
   let height = 0;
   let dpr = 1;
   let pointerDown = false;
+  let shopGearDrag = null;
   let spaceDown = false;
   let pointer = { x: 0, y: 0 };
   let lastTime = performance.now();
@@ -537,6 +538,7 @@
       id: 0, type: "core", nx: 0.49, ny: 0.51, angle: 0,
       parentId: null, cost: 0, depth: 0, rotationProgress: 0
     }];
+    shopGearDrag = null;
     pointerDown = false;
     spaceDown = false;
     goldPopups = [];
@@ -545,7 +547,7 @@
     lastAvailableUpgradeKeys = new Set();
     shopSignature = "";
     hint.innerHTML = '<span class="hint-key">CLIC / ESPACE</span> maintenus = tourner · bord = engrener · centre = gear-up';
-    shopInstruction.textContent = "Cliquez sur le bord pour engrener, ou près du centre pour superposer deux tailles différentes.";
+    shopInstruction.textContent = "Cliquez pour acheter puis poser, ou glissez directement dans l’atelier. Bord = engrener · centre = gear-up.";
     cancelPlacementButton.hidden = true;
     gearTrashTarget.hidden = true;
     showToast(`Prestige effectué : +${reward} point(s). Les bonus permanents restent actifs.`);
@@ -596,7 +598,7 @@
     state.movingGearId = null;
     state.hoveredGearId = null;
     state.selectedGear = type;
-    shopInstruction.textContent = "Cliquez sur le bord pour engrener, ou près du centre pour superposer deux tailles différentes.";
+    shopInstruction.textContent = "Cliquez pour acheter puis poser, ou glissez directement dans l’atelier. Bord = engrener · centre = gear-up.";
     hint.innerHTML = '<span class="hint-key">PLACEMENT</span> bord = engrener · centre = gear-up · Échap = annuler';
     showToast(`${details.name} acheté — choisissez son emplacement.`);
     renderUi();
@@ -613,7 +615,7 @@
     state.purchases[type] = Math.max(0, state.purchases[type] - 1);
     state.selectedGear = null;
     cancelPlacementButton.hidden = true;
-    shopInstruction.textContent = "Cliquez sur le bord pour engrener, ou près du centre pour superposer deux tailles différentes.";
+    shopInstruction.textContent = "Cliquez pour acheter puis poser, ou glissez directement dans l’atelier. Bord = engrener · centre = gear-up.";
     hint.innerHTML = '<span class="hint-key">CLIC / ESPACE</span> maintenus = tourner · bord = engrener · centre = gear-up';
     showToast(`${details.name} : pose annulée, ${money.format(paid)} ◈ remboursés.`);
     renderUi();
@@ -841,8 +843,67 @@
           const specialStatus = inService ? "En service" : alreadySelected ? "À placer" :
             unlocked ? `${state.purchases[type]} acheté(s)` : "Verrouillé";
           button.innerHTML = `<span class="item-icon" style="color:${details.color}">${details.icon}</span><span class="item-copy"><strong>${details.name}</strong><small>Ø ${details.diameter} · ${gearStats}</small><small class="gear-preview">${placementPreview}</small></span><span class="item-cost">${unlocked ? `${money.format(gearCost(type))} ◈` : `<span class="gear-level">NIV. ${details.level}</span>`}<small>${specialStatus}</small><kbd class="gear-hotkey" aria-hidden="true">${gearHotkeys.get(type)}</kbd></span>`;
-          button.title = `Acheter ${details.name} avec la touche ${gearHotkeys.get(type)}`;
-          button.addEventListener("click", () => buyGear(type));
+          button.title = `Cliquer pour acheter ou glisser dans l’atelier pour acheter et poser ${details.name}. Touche ${gearHotkeys.get(type)}.`;
+          let suppressClick = false;
+          button.addEventListener("click", () => {
+            if (suppressClick) {
+              suppressClick = false;
+              return;
+            }
+            buyGear(type);
+          });
+          button.addEventListener("pointerdown", (event) => {
+            if (event.button !== 0 || button.disabled) return;
+            shopGearDrag = {
+              type,
+              pointerId: event.pointerId,
+              startX: event.clientX,
+              startY: event.clientY,
+              active: false
+            };
+            button.setPointerCapture(event.pointerId);
+          });
+          button.addEventListener("pointermove", (event) => {
+            if (!shopGearDrag || shopGearDrag.pointerId !== event.pointerId) return;
+            if (!shopGearDrag.active &&
+                Math.hypot(event.clientX - shopGearDrag.startX, event.clientY - shopGearDrag.startY) < 8) return;
+            shopGearDrag.active = true;
+            pointer = getCanvasPoint(event);
+            event.preventDefault();
+            draw();
+          });
+          button.addEventListener("pointerup", (event) => {
+            if (!shopGearDrag || shopGearDrag.pointerId !== event.pointerId) return;
+            const drag = shopGearDrag;
+            shopGearDrag = null;
+            if (!drag.active) return;
+            suppressClick = true;
+            setTimeout(() => { suppressClick = false; }, 0);
+
+            const rect = canvas.getBoundingClientRect();
+            const insideStage = event.clientX >= rect.left && event.clientX <= rect.right &&
+              event.clientY >= rect.top && event.clientY <= rect.bottom;
+            if (!insideStage) {
+              showToast("Déposez l’engrenage dans l’atelier pour l’acheter et le poser.");
+              draw();
+              return;
+            }
+            const point = getCanvasPoint(event);
+            const placement = findPlacement(point.x, point.y, type);
+            if (!placement || placement.invalid) {
+              showToast(placement?.invalid === "size" ?
+                "Un gear-up exige deux engrenages de tailles différentes." :
+                "Emplacement impossible : déposez près du bord ou du centre d’une roue.");
+              draw();
+              return;
+            }
+            buyGear(type);
+            if (state.selectedGear === type) placeGear(point.x, point.y);
+          });
+          button.addEventListener("pointercancel", () => {
+            if (shopGearDrag?.type === type) shopGearDrag = null;
+            draw();
+          });
           container.append(button);
         }
       };
@@ -1307,7 +1368,7 @@
         `${details.name} monté sur le même axe — gear-up prêt.` :
         `${details.name} installé — il transmet maintenant le mouvement.`);
     }
-    shopInstruction.textContent = "Cliquez sur le bord pour engrener, ou près du centre pour superposer deux tailles différentes.";
+    shopInstruction.textContent = "Cliquez pour acheter puis poser, ou glissez directement dans l’atelier. Bord = engrener · centre = gear-up.";
     hint.innerHTML = '<span class="hint-key">CLIC / ESPACE</span> maintenus = tourner · bord = engrener · centre = gear-up';
     renderUi();
     save();
@@ -1542,7 +1603,8 @@
       .filter((gear) => gear.id !== 0 && gear.id !== state.movingGearId)
       .sort((a, b) => gearRadius(b) - gearRadius(a))
       .forEach((gear) => drawGear(gear));
-    const placementType = state.selectedGear || movingGear?.type;
+    const placementType = state.selectedGear || movingGear?.type ||
+      (shopGearDrag?.active ? shopGearDrag.type : null);
     if (placementType) {
       const candidate = findPlacement(pointer.x, pointer.y, placementType, movingGear?.id ?? null);
       renderPlacementPreview(placementType, candidate, movingGear);
@@ -1711,11 +1773,7 @@
         state.movingGearId = null;
         state.hoveredGearId = null;
         hint.innerHTML = '<span class="hint-key">CLIC / ESPACE</span> maintenus = tourner · bord = engrener · centre = gear-up';
-        if (window.confirm(`Supprimer ${gearTypes[movingGear.type].name} et récupérer 100% de sa valeur ?`)) {
-          removeGear(movingGear);
-        } else {
-          showToast("Suppression annulée — l’engrenage est resté en place.");
-        }
+        removeGear(movingGear);
       } else {
         const point = getCanvasPoint(event);
         placeGear(point.x, point.y);
@@ -1820,6 +1878,7 @@
   });
   window.addEventListener("blur", () => {
     pointerDown = false;
+    shopGearDrag = null;
     spaceDown = false;
     state.movingGearId = null;
     state.hoveredGearId = null;
@@ -1896,6 +1955,7 @@
     Object.assign(state, createInitialState());
     saveBlocked = false;
     pointerDown = false;
+    shopGearDrag = null;
     spaceDown = false;
     goldPopups = [];
     activeShopTab = "upgrades";
@@ -1909,7 +1969,7 @@
     gearTrashTarget.hidden = true;
     gearHoverName.hidden = true;
     hint.innerHTML = '<span class="hint-key">CLIC / ESPACE</span> maintenus = tourner · bord = engrener · centre = gear-up';
-    shopInstruction.textContent = "Cliquez sur le bord pour engrener, ou près du centre pour superposer deux tailles différentes.";
+    shopInstruction.textContent = "Cliquez pour acheter puis poser, ou glissez directement dans l’atelier. Bord = engrener · centre = gear-up.";
     renderUi();
     draw();
     lastSave = performance.now();
@@ -1934,7 +1994,7 @@
 
   readSave();
   if (state.selectedGear) {
-    shopInstruction.textContent = "Cliquez sur le bord pour engrener, ou près du centre pour superposer deux tailles différentes.";
+    shopInstruction.textContent = "Cliquez pour acheter puis poser, ou glissez directement dans l’atelier. Bord = engrener · centre = gear-up.";
     hint.innerHTML = '<span class="hint-key">PLACEMENT</span> bord = engrener · centre = gear-up · Échap = annuler';
   }
   resizeCanvas();

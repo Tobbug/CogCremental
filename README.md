@@ -70,8 +70,9 @@ Puis ouvrez <http://localhost:8000>.
   d’énergie selon l’emplacement choisi. Cliquez sur le bord d’une roue pour
   l’engrener, ou près de son centre pour superposer des tailles différentes et
   créer un gear-up. Les engrenages générateurs se placent dans l’atelier comme
-  les autres roues ; les plus grands passent derrière les plus petits. Les
-  touches **1 à 0** achètent l’engrenage portant la touche correspondante.
+  les autres roues. Vous pouvez aussi glisser une fiche d’engrenage du shop
+  directement dans l’atelier pour l’acheter et le poser. Les touches **1 à 0**
+  achètent l’engrenage portant la touche correspondante.
 - La vitesse suit le rapport entre le couple total disponible et le couple
   demandé, plafonné à 100% : par exemple, 10 TQ disponibles pour 20 TQ demandés
   donnent 50% de la vitesse maximale. La vitesse évolue progressivement vers
@@ -79,10 +80,10 @@ Puis ouvrez <http://localhost:8000>.
 - Survolez un engrenage pour afficher son nom et mettre en évidence toute sa
   chaîne dépendante. Maintenez le clic sur un engrenage de fin de ligne pour le
   déplacer ; relâchez-le sur un nouvel emplacement valide pour le poser. Une
-  corbeille apparaît pendant le déplacement : la déposer dessus demande une
-  confirmation. La suppression confirmée rembourse 100% de sa valeur et recule
-  le prix du type dans la boutique. La roue centrale ne peut pas être déplacée
-  ni retirée. Après un achat, annulez la pose avec le bouton dans l’atelier ou
+  corbeille apparaît pendant le déplacement : relâchez dessus pour supprimer
+  immédiatement et récupérer 100% de sa valeur, et faire reculer le prix du
+  type dans la boutique. La roue centrale ne peut pas être déplacée ni retirée.
+  Après un achat, annulez la pose avec le bouton dans l’atelier ou
   **Échap** pour récupérer le coût exact, y compris si la page est rechargée
   avant la pose.
 - La progression est sauvegardée automatiquement dans le stockage local du
