@@ -248,6 +248,10 @@ h2 { margin: 0; font: 500 16px var(--display); letter-spacing: -.02em; }
   .resource-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .machine-stage { height: min(68vw, 440px); min-height: 320px; }
 }
+@media (max-width: 980px) {
+  .shop-tabs { flex-wrap: wrap; }
+  .shop-tab { flex: 1 1 calc(50% - 3px); }
+}
 @media (max-width: 540px) {
   .topbar-right { gap: 7px; }
   .level-chip { gap: 5px; font-size: 8px; }
@@ -275,4 +279,52 @@ h2 { margin: 0; font: 500 16px var(--display); letter-spacing: -.02em; }
   .icon-button { width: 27px; height: 27px; }
   .progress-resource .resource-name { font-size: 7px; letter-spacing: .04em; }
   .progress-resource .resource-name b { font-size: 7px; }
+}
+
+body { font-size: 15px; }
+.level-chip { font-size: 11px; }
+.cheat-button, .cheat-cancel, .cheat-apply { font-size: 12px; }
+.cheat-field { font-size: 14px; }
+.cheat-field small { font-size: 12px; }
+.cheat-field input { font-size: 14px; }
+.eyebrow, .resource-name, .resource-card small, .item-copy small,
+.gear-key-help, .shop-instruction, .specialization-panel > p,
+.specialization-choice span small, .challenge-card p, .prestige-reset-panel p {
+  font-size: 11px;
+}
+.intro-copy { font-size: 15px; }
+.next-objective strong, .turn-stat small, .specialization-lock,
+.upgrade-group h3, .gear-refund, .challenge-heading span,
+.challenge-card > small, .prestige-upgrade-heading span,
+.prestige-upgrade .item-cost small, .footer-note {
+  font-size: 10px;
+}
+.next-objective span, .turn-stat .speed-limit-note { font-size: 10px; }
+.live-indicator, .speed-readout span, .stage-badge, .gear-trash-target small,
+.stage-hint, .cancel-placement-button, .placement-preview, .motor-button,
+.shop-tab, .item-cost, .specialization-choice .specialization-cost,
+.gear-hotkey, .challenge-card button, .prestige-reset-button {
+  font-size: 11px;
+}
+.gear-hover-name { font-size: 12px; }
+.turn-stat strong { font-size: 14px; }
+.heading-mark, .specialization-heading h3, .special-gear-category h3,
+.challenge-heading strong, .prestige-reset-panel h3, .prestige-upgrade-heading h3,
+.item-copy strong { font-size: 12px; }
+.upgrade-level, .gear-level, .item-cost small { font-size: 10px; }
+.motor-dialog-status { font-size: 13px; }
+.motor-output-note, .motor-dialog-note { font-size: 12px; }
+.torque-stats span { font-size: 11px; }
+.torque-stats strong { font-size: 13px; }
+
+@media (max-width: 540px) {
+  .level-chip, .cheat-button, .motor-button { font-size: 10px; }
+  .intro-copy { font-size: 14px; }
+  .turn-stat small, .stage-hint { font-size: 10px; }
+}
+
+@media (max-width: 360px) {
+  .brand { font-size: 11px; }
+  .level-chip, .progress-resource .resource-name,
+  .progress-resource .resource-name b { font-size: 9px; }
 }
