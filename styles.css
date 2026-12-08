@@ -266,8 +266,8 @@ h2 { margin: 0; font: 500 16px var(--display); letter-spacing: -.02em; }
   .engine-stats-panel { padding: 12px; }
 }
 @media (max-width: 360px) {
-  .brand { gap: 6px; font-size: 12px; letter-spacing: .06em; }
-  .brand-mark { width: 25px; height: 25px; font-size: 16px; }
+  .brand { gap: 5px; font-size: 10px; letter-spacing: .04em; }
+  .brand-mark { width: 22px; height: 22px; font-size: 14px; }
   .topbar-right { gap: 4px; }
   .level-chip { gap: 3px; font-size: 7px; }
   .cheat-button { padding: 0 6px; }

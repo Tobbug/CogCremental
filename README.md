@@ -86,11 +86,13 @@ Puis ouvrez <http://localhost:8000>.
   **Échap** pour récupérer le coût exact, y compris si la page est rechargée
   avant la pose.
 - La progression est sauvegardée automatiquement dans le stockage local du
-  navigateur. Le bouton **CHEAT** en haut de page permet de modifier l’or,
-  l’énergie (de 0 à 1 000) et le niveau ; ces changements sont sauvegardés
-  immédiatement. Les sauvegardes endommagées sont signalées et ne sont pas
-  écrasées automatiquement. Utilisez le bouton ↻ pour effacer la sauvegarde et
-  recommencer.
+  navigateur toutes les 1,5 secondes. Le bouton 💾 force une sauvegarde
+  immédiate. Les sauvegardes endommagées sont signalées et ne sont pas écrasées
+  automatiquement. Utilisez le bouton ↻ pour effacer la sauvegarde et recommencer.
+- Le menu **CHEAT** est masqué au démarrage. Entrez **↑ ↑ ↓ ↓ ← → ← →** pour
+  l’activer et l’ouvrir ; entrez à nouveau la séquence pour le fermer et le
+  masquer. Le code n’utilise ni B, ni A, ni Start. Le menu permet de modifier
+  l’or, l’énergie (de 0 à 1 000) et le niveau.
 
 ## Prototype
 

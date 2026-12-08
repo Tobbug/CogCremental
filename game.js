@@ -86,6 +86,8 @@
   const gearHoverName = document.querySelector("#gear-hover-name");
   const gearTrashTarget = document.querySelector("#gear-trash-target");
   const cancelPlacementButton = document.querySelector("#cancel-placement-button");
+  const saveButton = document.querySelector("#save-button");
+  const cheatMenuButton = document.querySelector("#cheat-menu-button");
   const placementPreviewElement = document.querySelector("#placement-preview");
   const money = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 0 });
   let width = 0;
@@ -105,6 +107,12 @@
   let saveBlocked = false;
   let challengeSignature = "";
   let prestigeUpgradeSignature = "";
+  const cheatToggleSequence = [
+    "ArrowUp", "ArrowUp", "ArrowDown", "ArrowDown",
+    "ArrowLeft", "ArrowRight", "ArrowLeft", "ArrowRight"
+  ];
+  let cheatSequencePosition = 0;
+  let cheatEnabled = false;
   let lastAvailableUpgradeKeys = new Set();
   const goldPopupFormatter = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 2 });
   let goldPopups = [];
@@ -674,6 +682,47 @@
     toast.classList.add("visible");
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => toast.classList.remove("visible"), 2300);
+  }
+
+  function openCheatDialog() {
+    cheatGoldInput.value = `${Math.floor(state.gold)}`;
+    cheatEnergyInput.value = `${Math.floor(state.energy)}`;
+    cheatLevelInput.value = `${state.level}`;
+    cheatDialog.showModal();
+  }
+
+  function toggleCheatAccess() {
+    cheatEnabled = !cheatEnabled;
+    cheatMenuButton.hidden = !cheatEnabled;
+    if (cheatEnabled) {
+      openCheatDialog();
+      showToast("Menu cheat activé — rejouez le code pour le masquer.");
+    } else {
+      if (cheatDialog.open) cheatDialog.close();
+      showToast("Menu cheat désactivé.");
+    }
+  }
+
+  function handleCheatToggleSequence(event) {
+    if (event.repeat) return;
+    if (event.altKey || event.ctrlKey || event.metaKey) {
+      cheatSequencePosition = 0;
+      return;
+    }
+    if (!event.key.startsWith("Arrow")) {
+      cheatSequencePosition = 0;
+      return;
+    }
+    if (event.key !== cheatToggleSequence[cheatSequencePosition]) {
+      cheatSequencePosition = event.key === cheatToggleSequence[0] ? 1 : 0;
+      return;
+    }
+    event.preventDefault();
+    cheatSequencePosition += 1;
+    if (cheatSequencePosition === cheatToggleSequence.length) {
+      cheatSequencePosition = 0;
+      toggleCheatAccess();
+    }
   }
 
   function getAvailableUpgradeKeys() {
@@ -1719,6 +1768,7 @@
     if (state.movingGearId !== null) cancelPointerInteraction();
     else pointerDown = false;
   });
+  window.addEventListener("keydown", handleCheatToggleSequence, true);
   window.addEventListener("keydown", (event) => {
     if (event.target instanceof Element && event.target.closest("input, textarea, select, [contenteditable='true']")) return;
     if (document.querySelector("#cheat-dialog").open) return;
@@ -1774,6 +1824,14 @@
     save();
   });
 
+  saveButton.addEventListener("click", () => {
+    if (saveBlocked) {
+      showToast("Sauvegarde suspendue : corrigez ou effacez la sauvegarde invalide avant de continuer.");
+      return;
+    }
+    save();
+    if (!saveBlocked) showToast("Progression sauvegardée dans ce navigateur.");
+  });
   cancelPlacementButton.addEventListener("click", cancelPlacement);
   document.querySelector("#prestige-reset-button").addEventListener("click", performPrestige);
 
@@ -1786,12 +1844,7 @@
   const cheatGoldInput = document.querySelector("#cheat-gold");
   const cheatEnergyInput = document.querySelector("#cheat-energy");
   const cheatLevelInput = document.querySelector("#cheat-level");
-  document.querySelector("#cheat-menu-button").addEventListener("click", () => {
-    cheatGoldInput.value = `${Math.floor(state.gold)}`;
-    cheatEnergyInput.value = `${Math.floor(state.energy)}`;
-    cheatLevelInput.value = `${state.level}`;
-    cheatDialog.showModal();
-  });
+  cheatMenuButton.addEventListener("click", openCheatDialog);
   document.querySelector("#close-cheat-button").addEventListener("click", () => cheatDialog.close());
   document.querySelector("#cancel-cheat-button").addEventListener("click", () => cheatDialog.close());
   cheatForm.addEventListener("submit", (event) => {
