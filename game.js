@@ -1539,7 +1539,7 @@
       }
     }
     [...state.gears]
-      .filter((gear) => gear.id !== state.movingGearId)
+      .filter((gear) => gear.id !== 0 && gear.id !== state.movingGearId)
       .sort((a, b) => gearRadius(b) - gearRadius(a))
       .forEach((gear) => drawGear(gear));
     const placementType = state.selectedGear || movingGear?.type;
@@ -1581,6 +1581,8 @@
     } else {
       renderPlacementPreview(null, null, null);
     }
+    const mainGear = state.gears.find((gear) => gear.id === 0);
+    if (mainGear) drawGear(mainGear);
     drawGoldPopups();
   }
 
