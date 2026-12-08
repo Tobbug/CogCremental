@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#11141a">
+    <title>CogCremental — Atelier mécanique</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="game.js" defer></script>
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <a class="brand" href="#" aria-label="CogCremental, accueil">
+          <span class="brand-mark" aria-hidden="true">C</span>
+          <span>COG<span class="brand-light">CREMENTAL</span></span>
+        </a>
+        <div class="topbar-right">
+          <div class="level-chip"><span class="online-dot"></span> ATELIER <strong id="level-label">NIV. 1</strong></div>
+          <button class="cheat-button" id="cheat-menu-button" type="button" aria-haspopup="dialog" aria-controls="cheat-dialog">CHEAT</button>
+          <button class="icon-button" id="reset-button" type="button" title="Recommencer la partie" aria-label="Recommencer la partie">↻</button>
+        </div>
+      </header>
+
+      <main>
+        <section class="intro-row">
+          <div>
+            <p class="eyebrow">VOTRE ATELIER, VOS RÈGLES</p>
+            <h1>Tout commence par<br><span>un tour de roue.</span></h1>
+          </div>
+          <p class="intro-copy">Donnez une impulsion, faites tourner la mécanique et transformez chaque rotation en ressources.</p>
+        </section>
+
+        <section class="resource-strip" aria-label="Ressources">
+          <article class="resource-card gold-card">
+            <div class="resource-icon" aria-hidden="true">◈</div>
+            <div><span class="resource-name">OR</span><strong id="gold-value">0</strong><small id="gold-rate">+0 /s</small></div>
+          </article>
+          <article class="resource-card xp-card">
+            <div class="resource-icon" aria-hidden="true">✳</div>
+            <div><span class="resource-name">EXPÉRIENCE</span><strong id="xp-value">0</strong><small id="xp-rate">+0 /s</small></div>
+          </article>
+          <article class="resource-card energy-card">
+            <div class="resource-icon" aria-hidden="true">ϟ</div>
+            <div>
+              <span class="resource-name">ÉNERGIE</span>
+              <strong id="energy-value">1000 / 1000</strong>
+              <div class="energy-progress-track" id="energy-progress-track" role="progressbar" aria-label="Réserve d’énergie" aria-valuemin="0" aria-valuemax="1000" aria-valuenow="1000">
+                <span id="energy-progress"></span>
+              </div>
+              <small id="energy-state">Réserve disponible</small>
+            </div>
+          </article>
+          <article class="resource-card prestige-card">
+            <div class="resource-icon" aria-hidden="true">✧</div>
+            <div>
+              <span class="resource-name">PRESTIGE</span>
+              <strong id="prestige-value">0</strong>
+              <small id="prestige-rate">+0.0/s</small>
+              <span class="prestige-resource-track"><span id="prestige-progress"></span></span>
+              <small id="prestige-status">Générateur débloqué au niveau 6</small>
+            </div>
+          </article>
+          <article class="resource-card">
+            <div class="resource-icon level-icon" aria-hidden="true">↗</div>
+            <div class="progress-resource">
+              <span class="resource-name">PROGRESSION <b id="level-label-inline">NIV. 1</b></span>
+              <div class="progress-track"><span id="xp-progress"></span></div>
+              <small id="xp-progress-label">0 / 100 EXP</small>
+            </div>
+          </article>
+        </section>
+
+        <div class="game-layout">
+          <section class="machine-panel panel">
+            <div class="panel-heading machine-heading">
+              <div>
+                <p class="eyebrow">BANC D’ESSAI <span class="live-indicator">● EN LIGNE</span></p>
+                <h2>Transmission principale</h2>
+              </div>
+              <div class="speed-readout"><strong id="speed-value">0.0</strong><span>TR/MIN</span></div>
+            </div>
+            <div class="machine-stage" id="machine-stage">
+              <canvas id="machine-canvas" tabindex="0" aria-label="Atelier d'engrenages. Maintenez le clic n'importe où dans la zone ou la barre espace pour faire tourner la roue. Cliquez dans la zone pour placer les engrenages achetés."></canvas>
+              <div class="gear-actions" id="gear-actions" hidden>
+                <button id="move-gear-button" type="button" aria-label="Déplacer l’engrenage" title="Déplacer">↔️</button>
+                <button id="delete-gear-button" type="button" aria-label="Supprimer l’engrenage" title="Supprimer">🗑️</button>
+              </div>
+              <div class="stamina-cursor" id="stamina-cursor" aria-hidden="true"><span id="stamina-value">100%</span></div>
+              <div class="stage-hint" id="stage-hint"><span class="hint-key">CLIC / ESPACE</span> maintenus = tourner · bord = engrener · centre = gear-up</div>
+              <div class="stage-badge"><span class="pulse-dot"></span><span id="machine-status">SYSTÈME AU REPOS</span></div>
+            </div>
+            <div class="machine-footer">
+              <div class="turn-stat"><span class="stat-symbol">⟳</span><span><strong id="rotation-value">0</strong><small>ROTATIONS</small></span></div>
+              <div class="turn-stat"><span class="stat-symbol">⌁</span><span><strong id="spin-progress-value">0%</strong><small>MISE EN VITESSE</small></span></div>
+              <button class="motor-button" id="motor-button" type="button" disabled><span class="motor-symbol">ϟ</span><span id="motor-label">MOTEUR VERROUILLÉ</span><span class="toggle-track"><i></i></span></button>
+            </div>
+            <section class="engine-stats-panel" id="engine-stats-panel" aria-labelledby="motor-stats-title">
+              <div class="motor-dialog-heading">
+                <div><p class="eyebrow">TRANSMISSION PRINCIPALE</p><h2 id="motor-stats-title">Statistiques moteur</h2></div>
+              </div>
+              <p class="motor-dialog-status" id="motor-stat-status">Moteur non débloqué</p>
+              <label class="power-control" for="motor-power">
+                <span><strong>Puissance moteur</strong><output id="motor-power-label" for="motor-power">100%</output></span>
+                <input id="motor-power" type="range" min="0" max="100" step="1" value="100" disabled>
+                <small>Le couple disponible baisse avec la réserve d’énergie. Le curseur règle la puissance demandée.</small>
+              </label>
+              <div class="torque-stats">
+                <div><span>Couple moteur délivré / disponible</span><strong id="motor-produced-torque">0.0 / 0.0 TQ</strong></div>
+                <div><span>Force manuelle active / max</span><strong id="manual-force-stat">0.0 / 0.0 TQ</strong></div>
+                <div><span>Couple demandé</span><strong id="torque-demand-stat">0.0 TQ</strong></div>
+                <div><span>Couple total disponible</span><strong id="combined-torque-stat">0.0 TQ</strong></div>
+                <div><span>Consommation du moteur</span><strong id="motor-consumption-stat">0.0 É/s</strong></div>
+                <div class="stamina-stat">
+                  <span>Endurance manuelle</span><strong id="motor-stamina-stat">100%</strong>
+                  <div class="stamina-stat-track" role="progressbar" aria-label="Endurance manuelle" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100">
+                    <span id="motor-stamina-bar"></span>
+                  </div>
+                </div>
+              </div>
+              <p class="motor-dialog-note">La force manuelle est utilisée en premier ; le moteur ne fournit que le couple manquant. Au-dessus de 110% du couple demandé, la vitesse max est atteinte en 2,5 s ; entre 100% et 110%, en 5 s. Sous 100%, un effort manuel permet de l’atteindre en 8 s, au prix d’un point d’endurance par seconde et par TQ manquant. Sans effort manuel, le moteur seul ne peut pas accélérer la roue s’il fournit moins que le couple demandé.</p>
+            </section>
+          </section>
+
+          <aside class="side-column">
+            <section class="panel shop-panel" aria-label="Boutique">
+              <div class="panel-heading compact-heading">
+                <div><p class="eyebrow">ACHATS</p><h2>Boutique</h2></div>
+                <span class="heading-mark">03</span>
+              </div>
+              <div class="shop-tabs" role="tablist" aria-label="Catégories de la boutique">
+                <button class="shop-tab" id="shop-tab-upgrades" type="button" role="tab" aria-selected="true" aria-controls="shop-upgrades-panel" aria-label="Améliorations" data-shop-tab="upgrades">
+                  Améliorations<span class="shop-notification" id="upgrade-notification" aria-hidden="true" hidden>!</span>
+                </button>
+                <button class="shop-tab" id="shop-tab-gears" type="button" role="tab" aria-selected="false" aria-controls="shop-gears-panel" tabindex="-1" data-shop-tab="gears">
+                  Engrenages
+                </button>
+              </div>
+              <section class="shop-view" id="shop-upgrades-panel" role="tabpanel" aria-labelledby="shop-tab-upgrades" data-shop-panel="upgrades">
+                <p class="shop-instruction upgrade-instruction">Maintenez Shift en cliquant pour acheter le maximum possible.</p>
+                <div class="upgrade-list" id="upgrade-list"></div>
+              </section>
+              <section class="shop-view" id="shop-gears-panel" role="tabpanel" aria-labelledby="shop-tab-gears" data-shop-panel="gears" hidden>
+                <p class="shop-instruction" id="shop-instruction">Cliquez sur le bord pour engrener, ou près du centre pour superposer deux tailles différentes.</p>
+                <p class="gear-key-help">Touches 1 à 0 : acheter l'engrenage correspondant.</p>
+                <div class="gear-list" id="gear-list"></div>
+                <section class="special-gear-category" aria-labelledby="special-gear-title">
+                  <h3 id="special-gear-title">Spéciaux</h3>
+                  <p class="gear-key-help">Un seul générateur de chaque type peut être en service.</p>
+                  <div class="gear-list" id="special-gear-list"></div>
+                </section>
+              </section>
+            </section>
+          </aside>
+        </div>
+        <footer class="footer-note"><span>COGCREMENTAL / PROTOTYPE 0.1</span><span>Les roues placées transmettent leur mouvement au système.</span></footer>
+      </main>
+      <dialog class="cheat-dialog" id="cheat-dialog" aria-labelledby="cheat-title">
+        <div class="cheat-dialog-heading">
+          <div><p class="eyebrow">OUTILS DE TEST</p><h2 id="cheat-title">Menu cheat</h2></div>
+          <button class="icon-button" id="close-cheat-button" type="button" aria-label="Fermer le menu cheat">×</button>
+        </div>
+        <form class="cheat-form" id="cheat-form">
+          <label class="cheat-field" for="cheat-gold">
+            <span>Or</span>
+            <input id="cheat-gold" name="gold" type="number" min="0" step="1" required>
+          </label>
+          <label class="cheat-field" for="cheat-energy">
+            <span>Énergie <small>(maximum 1 000)</small></span>
+            <input id="cheat-energy" name="energy" type="number" min="0" max="1000" step="1" required>
+          </label>
+          <label class="cheat-field" for="cheat-level">
+            <span>Niveau</span>
+            <input id="cheat-level" name="level" type="number" min="1" step="1" required>
+          </label>
+          <div class="cheat-actions">
+            <button class="cheat-cancel" id="cancel-cheat-button" type="button">Annuler</button>
+            <button class="cheat-apply" type="submit">Appliquer</button>
+          </div>
+        </form>
+      </dialog>
+      <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    </div>
+  </body>
+</html>
