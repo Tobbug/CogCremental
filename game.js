@@ -876,7 +876,15 @@
     document.querySelector("#level-label-inline").textContent = `NIV. ${state.level}`;
     document.querySelector("#speed-value").textContent = `${(Math.abs(state.mainSpeed) * 60 / TAU).toFixed(1)}`;
     document.querySelector("#spin-progress-value").textContent =
-      `${Math.min(100, Math.floor(Math.abs(state.mainSpeed) / getMaxSpeed() * 100))}%`;
+      `${Math.min(100, Math.round(Math.abs(state.mainSpeed) / getMaxSpeed() * 100))}%`;
+    const activeTorque = getAvailableCombinedTorque(getActiveManualTorque());
+    const torqueDemand = getTorqueDemand();
+    const speedLimitNote = document.querySelector("#speed-limit-note");
+    speedLimitNote.textContent = activeTorque <= 0 && !state.motorOn ?
+      "Maintenez clic ou Espace pour tourner" :
+      activeTorque < torqueDemand ?
+        `Couple limitant : ${activeTorque.toFixed(2)} / ${torqueDemand.toFixed(2)} TQ` :
+        "Couple suffisant pour atteindre la vitesse max";
     const next = levelThreshold();
     const progress = state.xp;
     const needed = next;
@@ -1608,7 +1616,7 @@
     const targetSpeed = maxSpeed * forceRatio;
     if (targetSpeed >= state.mainSpeed) {
       const remainingSpeed = targetSpeed - state.mainSpeed;
-      state.mainSpeed = forceRatio === 1 && remainingSpeed <= maxSpeed * 1e-6 ?
+      state.mainSpeed = forceRatio === 1 && remainingSpeed <= maxSpeed * 0.005 ?
         maxSpeed :
         state.mainSpeed + remainingSpeed * Math.min(1, dt * 4);
     } else {

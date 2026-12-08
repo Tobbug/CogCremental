@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#11141a">
     <title>CogCremental — Atelier mécanique</title>
     <link rel="stylesheet" href="styles.css">
-    <script src="game.js" defer></script>
+    <script src="game.js?v=20261208-speed-indicator" defer></script>
   </head>
   <body>
     <div class="app-shell">
@@ -95,7 +95,7 @@
             </div>
             <div class="machine-footer">
               <div class="turn-stat"><span class="stat-symbol">⟳</span><span><strong id="rotation-value">0</strong><small>ROTATIONS</small></span></div>
-              <div class="turn-stat"><span class="stat-symbol">⌁</span><span><strong id="spin-progress-value">0%</strong><small>MISE EN VITESSE</small></span></div>
+              <div class="turn-stat"><span class="stat-symbol">⌁</span><span><strong id="spin-progress-value">0%</strong><small>VITESSE MAX.</small><small class="speed-limit-note" id="speed-limit-note">Maintenez clic ou Espace pour tourner</small></span></div>
               <button class="motor-button" id="motor-button" type="button" disabled><span class="motor-symbol">ϟ</span><span id="motor-label">MOTEUR VERROUILLÉ</span><span class="toggle-track"><i></i></span></button>
             </div>
             <section class="engine-stats-panel" id="engine-stats-panel" aria-labelledby="motor-stats-title">
