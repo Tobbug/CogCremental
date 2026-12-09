@@ -67,7 +67,9 @@ h1 { margin-bottom: 0; font: 600 clamp(28px, 3vw, 39px)/1.08 var(--display); let
 h1 span { color: var(--accent); }
 .intro-copy { max-width: 322px; margin: 0 4px 4px 24px; color: #a0a6b0; font-size: 13px; line-height: 1.7; }
 
-.resource-strip { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 11px; margin-bottom: 17px; }
+.resource-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 11px; margin-bottom: 17px; }
+.resource-card[hidden], .engine-stats-panel[hidden], .shop-tab[hidden],
+.gear-item[hidden], .motor-button[hidden] { display: none !important; }
 .resource-card { min-height: 81px; padding: 15px 17px; display: flex; gap: 13px; align-items: center; background: linear-gradient(140deg, #1a1f27, #181c23); border: 1px solid var(--line); border-radius: 8px; }
 .resource-icon { flex: 0 0 34px; display: grid; place-items: center; height: 34px; border-radius: 7px; color: var(--accent); background: #d99d3120; font-size: 20px; }
 .xp-card .resource-icon { color: var(--blue); background: #8eb6ec18; }
@@ -161,6 +163,7 @@ h2 { margin: 0; font: 500 16px var(--display); letter-spacing: -.02em; }
 .item-icon { width: 27px; height: 27px; flex: 0 0 27px; display: grid; place-items: center; border-radius: 5px; background: #2b3039; color: #d5ab66; font-size: 14px; }
 .item-copy { min-width: 0; flex: 1; display: grid; gap: 3px; }
 .item-copy strong { font: 500 10px var(--display); }
+.gear-info-badge { display: inline-grid; width: 16px; height: 16px; margin-left: 6px; place-items: center; border: 1px solid #8a744d; border-radius: 50%; color: #efc779; font: 700 10px var(--mono); vertical-align: 1px; }
 .item-copy small { color: #89919d; font-size: 9px; line-height: 1.2; }
 .item-cost { flex: 0 0 auto; text-align: right; color: #d8aa59; font: 9px var(--mono); }
 .item-cost small { display: block; margin-top: 3px; color: #7e8793; font-size: 8px; }

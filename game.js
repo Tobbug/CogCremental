@@ -4,22 +4,25 @@
   const SAVE_KEY = "cogcremental-save-v1";
   const TAU = Math.PI * 2;
   const ENERGY_CAPACITY = 1000;
-  const STARTING_GOLD = 30;
+  const STARTING_GOLD = 0;
   const GEAR_COST_GROWTH = 1.62;
   const gearTypes = {
     standard: { name: "Engrenage standard", icon: "⚙", diameter: 1, radius: 34, mass: 0.7, goldPerRotation: 0.9, xpPerRotation: 1.1, baseCost: 24, level: 2, color: "#8998a7" },
     small: { name: "Engrenage petit", icon: "⚙", diameter: 0.5, radius: 17, mass: 0.45, goldPerRotation: 0.55, xpPerRotation: 0.7, baseCost: 18, level: 2, color: "#82a4bd" },
-    mini: { name: "Engrenage mini", icon: "⚙", diameter: 0.25, radius: 8.5, mass: 0.3, goldPerRotation: 0.32, xpPerRotation: 0.4, baseCost: 34, level: 3, color: "#82b6a0" },
+    mini: { name: "Engrenage mini", icon: "⚙", diameter: 0.25, radius: 8.5, mass: 0.3, goldPerRotation: 0.32, xpPerRotation: 0.4, baseCost: 34, level: 1, prestigeUnlock: "unlockMini", color: "#82b6a0" },
     large: { name: "Engrenage large", icon: "⚙", diameter: 1.5, radius: 51, mass: 1.05, goldPerRotation: 1.35, xpPerRotation: 1.6, baseCost: 82, level: 4, color: "#c79850" },
-    giant: { name: "Engrenage géant", icon: "⚙", diameter: 2, radius: 68, mass: 1.6, goldPerRotation: 2.2, xpPerRotation: 2.6, baseCost: 230, level: 6, color: "#a68bd1" },
+    giant: { name: "Engrenage géant", icon: "⚙", diameter: 2, radius: 68, mass: 1.6, goldPerRotation: 2.2, xpPerRotation: 2.6, baseCost: 230, level: 1, prestigeUnlock: "unlockGiant", color: "#a68bd1" },
     energyGenerator: { name: "Générateur d’énergie", icon: "ϟ", diameter: 1, radius: 34, mass: 0.8, goldPerRotation: 0, xpPerRotation: 0, energyPerRotation: 0.5, baseCost: 120, level: 3, color: "#79b989", special: true },
     prestigeGenerator: { name: "Générateur de prestige", icon: "✧", diameter: 1, radius: 34, mass: 1.2, goldPerRotation: 0, xpPerRotation: 0, baseCost: 650, level: 6, color: "#a68bd1", special: true },
+    toggle: { name: "Engrenage toggle", icon: "Ⅱ", diameter: 1, radius: 34, mass: 0.75, goldPerRotation: 0, xpPerRotation: 0, baseCost: 180, level: 1, prestigeUnlock: "unlockToggle", prestigeGear: true, color: "#d67f70" },
     reinforced: { name: "Engrenage renforcé", icon: "✥", radius: 43, mass: 1.8, goldPerRotation: 0.55, xpPerRotation: 0.7, baseCost: 38, level: 4, color: "#c79850", legacy: true },
     planetary: { name: "Train planétaire", icon: "◎", radius: 48, mass: 1.4, goldPerRotation: 0.9, xpPerRotation: 1.1, baseCost: 90, level: 6, color: "#a68bd1", legacy: true }
   };
-  const shopGearTypes = Object.entries(gearTypes).filter(([, details]) => !details.legacy);
-  const specialGearTypes = shopGearTypes.filter(([, details]) => details.special);
-  const standardGearTypes = shopGearTypes.filter(([, details]) => !details.special);
+  const shopGearTypes = Object.entries(gearTypes)
+    .filter(([, details]) => !details.legacy)
+    .sort(([, a], [, b]) => a.diameter - b.diameter);
+  const specialGearTypes = shopGearTypes.filter(([, details]) => details.special || details.prestigeGear);
+  const standardGearTypes = shopGearTypes.filter(([, details]) => !details.special && !details.prestigeGear);
   const gearHotkeys = new Map(shopGearTypes.map(([type], index) => [
     type, index === 9 ? "0" : `${index + 1}`
   ]));
@@ -39,7 +42,13 @@
   };
   const prestigeUpgrades = [
     { id: "startingGold", name: "Fonds de départ", description: "+25 or au début de chaque cycle", baseCost: 1, growth: 1.55, maxLevel: 10 },
-    { id: "manualTorque", name: "Force ancestrale", description: "+0,5 TQ manuel permanent", baseCost: 2, growth: 1.8, maxLevel: 10 }
+    { id: "manualTorque", name: "Force ancestrale", description: "+0,5 TQ manuel permanent", baseCost: 2, growth: 1.8, maxLevel: 10 },
+    { id: "maxSpeed", name: "Mécanique affinée", description: "+5% de vitesse maximale permanente", baseCost: 3, growth: 1.7, maxLevel: 10 },
+    { id: "income", name: "Atelier prospère", description: "+5% d’or et d’EXP permanents", baseCost: 3, growth: 1.7, maxLevel: 10 },
+    { id: "prestigeYield", name: "Amplificateur de prestige", description: "+10% de charge de prestige permanente", baseCost: 2, growth: 1.65, maxLevel: 10 },
+    { id: "unlockMini", name: "Plans : engrenage mini", description: "Débloque définitivement l’engrenage mini", baseCost: 2, growth: 1, maxLevel: 1, once: true },
+    { id: "unlockGiant", name: "Plans : engrenage géant", description: "Débloque définitivement l’engrenage géant", baseCost: 4, growth: 1, maxLevel: 1, once: true },
+    { id: "unlockToggle", name: "Plans : engrenage toggle", description: "Débloque définitivement l’engrenage toggle", baseCost: 5, growth: 1, maxLevel: 1, once: true }
   ];
   const challenges = [
     { id: "first-turns", name: "Mise en route", description: "Effectuer 100 rotations principales.", metric: "rotations", target: 100, reward: 1 },
@@ -60,11 +69,14 @@
       energy: ENERGY_CAPACITY,
       rotations: 0,
       prestige: 0,
-      prestigeHoldSeconds: 0,
+      prestigeCharge: 0,
       challengeEnergySeconds: 0,
       claimedChallenges: [],
       completedChallenges: [],
-      permanentUpgrades: { startingGold: 0, manualTorque: 0 },
+      permanentUpgrades: {
+        startingGold: 0, manualTorque: 0, maxSpeed: 0, income: 0,
+        prestigeYield: 0, unlockMini: 0, unlockGiant: 0, unlockToggle: 0
+      },
       mainSpeed: 0,
       motorUnlocked: false,
       motorOn: false,
@@ -75,8 +87,8 @@
       hoveredGearId: null,
       nextId: 1,
       upgrades: { maxSpeed: 0, inertia: 0, xpIncome: 0, goldIncome: 0, manualForce: 0, torque: 0, consumption: 0 },
-      purchases: { standard: 0, small: 0, mini: 0, large: 0, giant: 0, energyGenerator: 0, prestigeGenerator: 0, reinforced: 0, planetary: 0 },
-      gears: [{ id: 0, type: "core", nx: 0.49, ny: 0.51, angle: 0, parentId: null, cost: 0, depth: 0, rotationProgress: 0 }]
+      purchases: { standard: 0, small: 0, mini: 0, large: 0, giant: 0, energyGenerator: 0, prestigeGenerator: 0, toggle: 0, reinforced: 0, planetary: 0 },
+      gears: [{ id: 0, type: "core", nx: 0.28, ny: 0.51, angle: 0, parentId: null, cost: 0, depth: 0, rotationProgress: 0 }]
     };
   }
   const state = createInitialState();
@@ -104,6 +116,7 @@
   let dpr = 1;
   let pointerDown = false;
   let shopGearDrag = null;
+  let toggleGearPress = null;
   let spaceDown = false;
   let pointer = { x: 0, y: 0 };
   let lastTime = performance.now();
@@ -157,7 +170,7 @@
     if (Number.isFinite(saved.mainRotationProgress) && saved.mainRotationProgress >= 0) {
       state.gears[0].rotationProgress = Math.min(0.999999, saved.mainRotationProgress);
     }
-    for (const key of ["gold", "xp", "energy", "rotations", "prestige"]) {
+    for (const key of ["gold", "xp", "energy", "rotations", "prestige", "prestigeCharge"]) {
       if (Number.isFinite(saved[key]) && saved[key] >= 0) state[key] = saved[key];
     }
     if (Number.isInteger(saved.level) && saved.level >= 1) state.level = saved.level;
@@ -241,7 +254,7 @@
       const allowedGears = uniqueGears.filter((gear) => !rejectedGearIds.has(gear.id));
       if (allowedGears.length > 0) {
         state.gears = [{
-          id: 0, type: "core", nx: 0.49, ny: 0.51, angle: 0, parentId: null,
+          id: 0, type: "core", nx: 0.28, ny: 0.51, angle: 0, parentId: null,
           cost: 0, depth: 0,
           rotationProgress: Number.isFinite(saved.mainRotationProgress) ?
             Math.min(0.999999, Math.max(0, saved.mainRotationProgress)) : 0
@@ -250,10 +263,14 @@
           if (gear.id !== 0) {
             gear.angle = Number.isFinite(gear.angle) ? gear.angle : 0;
             gear.originAngle = Number.isFinite(gear.originAngle) ? gear.originAngle : -gear.angle;
+            if (saved.saveVersion < 2) {
+              gear.nx = Math.max(0, Math.min(1, gear.nx - 0.21));
+            }
             gear.parentId = Number.isInteger(gear.parentId) ? gear.parentId : 0;
             gear.depth = Number.isInteger(gear.depth) && gear.depth >= 0 ? gear.depth : 1;
             gear.cost = Number.isFinite(gear.cost) && gear.cost > 0 ? gear.cost : gearTypes[gear.type].baseCost;
             gear.coaxial = gear.coaxial === true;
+            gear.active = gear.type === "toggle" ? gear.active !== false : true;
             gear.rotationProgress = Number.isFinite(gear.rotationProgress) && gear.rotationProgress >= 0 ?
               gear.rotationProgress % 1 : 0;
           }
@@ -308,8 +325,10 @@
     if (saveBlocked) return;
     try {
       localStorage.setItem(SAVE_KEY, JSON.stringify({
+        saveVersion: 2,
         gold: state.gold, xp: state.xp, level: state.level, energy: state.energy,
         rotations: state.rotations, prestige: state.prestige,
+        prestigeCharge: state.prestigeCharge,
         claimedChallenges: state.claimedChallenges,
         completedChallenges: state.completedChallenges,
         permanentUpgrades: state.permanentUpgrades,
@@ -339,6 +358,7 @@
 
   function getGearAngularSpeed(gear, seen = new Set()) {
     if (gear.id === 0) return -state.mainSpeed;
+    if (gear.type === "toggle" && gear.active === false) return 0;
     if (seen.has(gear.id)) return 0;
     seen.add(gear.id);
     const parent = state.gears.find((candidate) => candidate.id === gear.parentId);
@@ -351,6 +371,7 @@
 
   function getGearSpeedRatio(gear, seen = new Set()) {
     if (gear.id === 0) return 1;
+    if (gear.type === "toggle" && gear.active === false) return 0;
     if (seen.has(gear.id)) return 0;
     seen.add(gear.id);
     const parent = state.gears.find((candidate) => candidate.id === gear.parentId);
@@ -365,7 +386,8 @@
   }
 
   function getMaxSpeed() {
-    return 2.2 * (1 + state.upgrades.maxSpeed * 0.1);
+    return 2.2 * (1 + state.upgrades.maxSpeed * 0.1 +
+      state.permanentUpgrades.maxSpeed * 0.05);
   }
 
   function getCoastLoss(inertia = state.upgrades.inertia) {
@@ -451,11 +473,11 @@
   }
 
   function getGearGoldPerRotation(gear) {
-    return gear.id === 0 ? 1.2 : gearTypes[gear.type]?.goldPerRotation || 0;
+    return gear.id === 0 ? 4 : gearTypes[gear.type]?.goldPerRotation || 0;
   }
 
   function getGearXpPerRotation(gear) {
-    return gear.id === 0 ? 1.6 : gearTypes[gear.type]?.xpPerRotation || 0;
+    return gear.id === 0 ? 6 : gearTypes[gear.type]?.xpPerRotation || 0;
   }
 
   function getGoldIncomeRate() {
@@ -463,6 +485,7 @@
       sum + getRotationsPerSecond(gear) * getGearGoldPerRotation(gear), 0);
     return gearIncome *
       Math.pow(1.2, state.upgrades.goldIncome) *
+      (1 + state.permanentUpgrades.income * 0.05) *
       (isSpecializedAs("productivity") ? 1.2 : 1);
   }
 
@@ -471,6 +494,7 @@
       sum + getRotationsPerSecond(gear) * getGearXpPerRotation(gear), 0);
     return gearIncome *
       Math.pow(1.2, state.upgrades.xpIncome) *
+      (1 + state.permanentUpgrades.income * 0.05) *
       (isSpecializedAs("productivity") ? 1.2 : 1);
   }
 
@@ -479,15 +503,17 @@
       sum + getRotationsPerSecond(gear) * (gearTypes[gear.type]?.energyPerRotation || 0), 0);
   }
 
-  function getPrestigeGenerationRate() {
+  function getPrestigeChargeRate() {
     if (state.level < 6) return 0;
-    return state.gears.some((gear) =>
-      gear.type === "prestigeGenerator" && getRotationsPerSecond(gear) >= 5
-    ) ? 0.1 : 0;
+    const charge = state.gears.reduce((sum, gear) =>
+      gear.type === "prestigeGenerator" ?
+        sum + Math.min(1, getRotationsPerSecond(gear) / 5) * 0.1 : sum, 0);
+    return charge * (1 + state.permanentUpgrades.prestigeYield * 0.1);
   }
 
   function getPrestigeReward() {
-    return state.level < 10 ? 0 : 1 + Math.floor((state.level - 10) / 3);
+    if (state.level < 10) return 0;
+    return 1 + Math.floor((state.level - 10) / 3) + Math.floor(state.prestigeCharge);
   }
 
   function prestigeUpgradeCost(upgrade) {
@@ -524,12 +550,12 @@
     if (!confirmed) return;
 
     state.prestige += reward;
+    state.prestigeCharge = 0;
     state.gold = getStartingGold();
     state.xp = 0;
     state.level = 1;
     state.energy = ENERGY_CAPACITY;
     state.rotations = 0;
-    state.prestigeHoldSeconds = 0;
     state.challengeEnergySeconds = 0;
     state.mainSpeed = 0;
     state.motorUnlocked = false;
@@ -545,12 +571,12 @@
     };
     state.purchases = {
       standard: 0, small: 0, mini: 0, large: 0, giant: 0,
-      energyGenerator: 0, prestigeGenerator: 0,
+      energyGenerator: 0, prestigeGenerator: 0, toggle: 0,
       reinforced: 0, planetary: 0
     };
     state.nextId = 1;
     state.gears = [{
-      id: 0, type: "core", nx: 0.49, ny: 0.51, angle: 0,
+      id: 0, type: "core", nx: 0.28, ny: 0.51, angle: 0,
       parentId: null, cost: 0, depth: 0, rotationProgress: 0
     }];
     shopGearDrag = null;
@@ -637,8 +663,8 @@
     if (!challenge || state.claimedChallenges.includes(id) || !isChallengeComplete(id)) return;
     if (!state.completedChallenges.includes(id)) state.completedChallenges.push(id);
     state.claimedChallenges.push(id);
-    state.prestige += challenge.reward;
-    showToast(`Défi « ${challenge.name} » terminé : +${challenge.reward} points de prestige.`);
+    state.prestigeCharge += challenge.reward;
+    showToast(`Défi « ${challenge.name} » terminé : +${challenge.reward} charge(s) de prestige.`);
     renderUi();
     save();
   }
@@ -647,9 +673,15 @@
     return Math.ceil(gearTypes[type].baseCost * Math.pow(GEAR_COST_GROWTH, state.purchases[type]));
   }
 
+  function isGearUnlocked(type) {
+    const details = gearTypes[type];
+    return details && state.level >= details.level &&
+      (!details.prestigeUnlock || state.permanentUpgrades[details.prestigeUnlock] > 0);
+  }
+
   function buyGear(type) {
     const details = gearTypes[type];
-    if (!details || state.level < details.level) return;
+    if (!details || !isGearUnlocked(type)) return;
     if (state.selectedGear !== null) {
       showToast("Placez l’engrenage déjà acheté avant d’en sélectionner un autre.");
       return;
@@ -703,13 +735,15 @@
     if (level >= upgrade.maxLevel) return "Plafond atteint";
     switch (upgrade.id) {
       case "maxSpeed":
-        return `Vitesse max : ${(getMaxSpeed() * 60 / TAU).toFixed(0)} → ${(2.2 * (1 + (level + 1) * 0.1) * 60 / TAU).toFixed(0)} tr/min`;
+        return `Vitesse max : ${(getMaxSpeed() * 60 / TAU).toFixed(0)} → ${(2.2 * (1 + (level + 1) * 0.1 +
+          state.permanentUpgrades.maxSpeed * 0.05) * 60 / TAU).toFixed(0)} tr/min`;
       case "inertia":
         return `Décélération : ${getCoastLoss(level).toFixed(2)} → ${getCoastLoss(level + 1).toFixed(2)} rad/s²`;
       case "xpIncome":
       case "goldIncome": {
         const specializationBonus = isSpecializedAs("productivity") ? 1.2 : 1;
-        const multiplier = Math.pow(1.2, level) * specializationBonus;
+        const permanentBonus = 1 + state.permanentUpgrades.income * 0.05;
+        const multiplier = Math.pow(1.2, level) * permanentBonus * specializationBonus;
         return `Multiplicateur : ${multiplier.toFixed(2)}× → ${(multiplier * 1.2).toFixed(2)}×`;
       }
       case "manualForce": {
@@ -882,7 +916,7 @@
       const renderGearCards = (container, gearTypesToRender) => {
         container.replaceChildren();
         for (const [type, details] of gearTypesToRender) {
-          const unlocked = state.level >= details.level;
+          const unlocked = isGearUnlocked(type);
           const inService = details.special && state.gears.some((gear) => gear.type === type);
           const alreadySelected = details.special && state.selectedGear === type;
           const projectedMass = details.mass + (type === "prestigeGenerator" ? state.prestige : 0);
@@ -891,7 +925,9 @@
           const gearStats = type === "energyGenerator" ?
             `+${details.energyPerRotation} É / rotation · aucun gain d’or/EXP · ${details.mass} kg` :
             type === "prestigeGenerator" ?
-              `+1 prestige / 10 s à 5 tr/s · aucun gain d’or/EXP · ${details.mass + state.prestige} kg` :
+              `Charge de prestige à 5 tr/s · aucun gain d’or/EXP · ${details.mass + state.prestige} kg` :
+              type === "toggle" ?
+                `Contrôle la transmission · aucun gain d’or/EXP · ${details.mass} kg` :
               `+${details.goldPerRotation.toFixed(2)} or / rotation · +${details.xpPerRotation.toFixed(2)} EXP / rotation · ${details.mass} kg`;
           const button = document.createElement("button");
           button.type = "button";
@@ -900,19 +936,26 @@
           const maxCoreRotations = getMaxSpeed() * coreSpeedRatio / TAU;
           const goldAtMax = maxCoreRotations * details.goldPerRotation *
             Math.pow(1.2, state.upgrades.goldIncome) *
+            (1 + state.permanentUpgrades.income * 0.05) *
             (isSpecializedAs("productivity") ? 1.2 : 1);
           const xpAtMax = maxCoreRotations * details.xpPerRotation *
             Math.pow(1.2, state.upgrades.xpIncome) *
+            (1 + state.permanentUpgrades.income * 0.05) *
             (isSpecializedAs("productivity") ? 1.2 : 1);
           const energyAtMax = maxCoreRotations * (details.energyPerRotation || 0);
           const placementPreview = type === "prestigeGenerator" ?
-            `Sur la roue centrale : +${coreLoad.toFixed(2)} TQ · ~${maxCoreRotations.toFixed(1)} tr/s à vitesse max` :
+            `Sur la roue centrale : +${coreLoad.toFixed(2)} TQ · charge proportionnelle à la vitesse` :
             type === "energyGenerator" ?
               `Sur la roue centrale : +${coreLoad.toFixed(2)} TQ · ~${energyAtMax.toFixed(1)} É/s à vitesse max` :
               `Sur la roue centrale : +${coreLoad.toFixed(2)} TQ · ~${goldAtMax.toFixed(1)} or/s et ${xpAtMax.toFixed(1)} EXP/s à vitesse max`;
           const specialStatus = inService ? "En service" : alreadySelected ? "À placer" :
             unlocked ? `${state.purchases[type]} acheté(s)` : "Verrouillé";
-          button.innerHTML = `<span class="item-icon" style="color:${details.color}">${details.icon}</span><span class="item-copy"><strong>${details.name}</strong><small>Ø ${details.diameter} · ${gearStats}</small><small class="gear-preview">${placementPreview}</small></span><span class="item-cost">${unlocked ? `${money.format(gearCost(type))} ◈` : `<span class="gear-level">NIV. ${details.level}</span>`}<small>${specialStatus}</small><kbd class="gear-hotkey" aria-hidden="true">${gearHotkeys.get(type)}</kbd></span>`;
+          const infoBadge = type === "energyGenerator" && state.motorUnlocked ?
+            '<span class="gear-info-badge" title="Ce générateur transforme les rotations en énergie">ⓘ</span>' :
+            type === "prestigeGenerator" && state.level >= 6 ?
+              '<span class="gear-info-badge" title="Ce générateur charge les points de prestige">ⓘ</span>' : "";
+          button.innerHTML = `<span class="item-icon" style="color:${details.color}">${details.icon}</span><span class="item-copy"><strong>${details.name}${infoBadge}</strong><small>Ø ${details.diameter} · ${gearStats}</small><small class="gear-preview">${placementPreview}</small></span><span class="item-cost">${unlocked ? `${money.format(gearCost(type))} ◈` : `<span class="gear-level">${details.prestigeUnlock ? "PRESTIGE" : `NIV. ${details.level}`}</span>`}<small>${specialStatus}</small><kbd class="gear-hotkey" aria-hidden="true">${gearHotkeys.get(type)}</kbd></span>`;
+          button.hidden = !unlocked;
           button.title = `Cliquer pour acheter ou glisser dans l’atelier pour acheter et poser ${details.name}. Touche ${gearHotkeys.get(type)}.`;
           let suppressClick = false;
           button.addEventListener("click", () => {
@@ -992,7 +1035,7 @@
       const details = gearTypes[type];
       const unavailableSpecial = details.special &&
         (state.gears.some((gear) => gear.type === type) || state.selectedGear === type);
-      button.disabled = state.level < details.level || state.gold < gearCost(type) ||
+      button.disabled = !isGearUnlocked(type) || state.gold < gearCost(type) ||
         unavailableSpecial || state.selectedGear !== null;
     }
     renderShopNavigation();
@@ -1033,16 +1076,17 @@
     document.querySelector("#energy-progress").style.width = `${energyRatio * 100}%`;
     document.querySelector("#energy-progress-track").setAttribute("aria-valuenow", `${Math.floor(state.energy)}`);
     document.querySelector(".energy-card").classList.toggle("low-charge", energyRatio < 0.2);
-    const prestigeRate = getPrestigeGenerationRate();
+    const prestigeRate = getPrestigeChargeRate();
     document.querySelector("#prestige-value").textContent = `${Math.floor(state.prestige)}`;
     document.querySelector("#prestige-rate").textContent =
-      `+${prestigeRate.toFixed(1)}/s`;
-    document.querySelector("#prestige-progress").style.width = `${state.prestigeHoldSeconds / 10 * 100}%`;
+      `+${prestigeRate.toFixed(2)} charge/s`;
+    document.querySelector("#prestige-progress").style.width =
+      `${Math.min(100, (state.prestigeCharge % 1) * 100)}%`;
     const prestigeGears = state.gears.filter((gear) => gear.type === "prestigeGenerator");
     const prestigeSpeed = Math.max(0, ...prestigeGears.map(getRotationsPerSecond));
     document.querySelector("#prestige-status").textContent = state.level < 6 ?
       "Débloqué au niveau 6" : prestigeGears.length === 0 ? "Achetez un générateur" :
-        `${prestigeSpeed.toFixed(1)} / 5 tr/s · ${Math.floor(state.prestigeHoldSeconds)} / 10 s`;
+        `${state.prestigeCharge.toFixed(2)} charge · ${prestigeSpeed.toFixed(1)} / 5 tr/s`;
     const resetButton = document.querySelector("#prestige-reset-button");
     const resetReward = getPrestigeReward();
     resetButton.disabled = resetReward === 0;
@@ -1050,8 +1094,18 @@
       `Effectuer un prestige · +${resetReward} point${resetReward > 1 ? "s" : ""}` :
       `Prestige disponible au niveau 10 · niv. ${state.level}/10`;
     document.querySelector("#prestige-reset-status").textContent = resetReward > 0 ?
-      "Le cycle recommence au niveau 1. Vos points de prestige, défis réclamés et bonus permanents sont conservés." :
+      `Le cycle recommence au niveau 1. ${getPrestigeReward()} point(s) seront attribués avec la charge actuelle.` :
       `Encore ${money.format(Math.max(0, levelThreshold() - state.xp))} EXP avant le niveau suivant ; les points du prochain prestige augmentent tous les 3 niveaux après le niveau 10.`;
+    const motorUnlocked = state.motorUnlocked;
+    const prestigeUnlocked = state.level >= 6;
+    document.querySelector(".energy-card").hidden = !motorUnlocked;
+    document.querySelector(".prestige-card").hidden = !prestigeUnlocked;
+    document.querySelector("#engine-stats-panel").hidden = !motorUnlocked;
+    document.querySelector("#motor-button").hidden = !motorUnlocked;
+    document.querySelector("#shop-tab-prestige").hidden = !prestigeUnlocked;
+    document.querySelector("#shop-tab-prestige").tabIndex = prestigeUnlocked ? 0 : -1;
+    document.querySelector(".resource-strip").classList.toggle("all-unlocked",
+      motorUnlocked && prestigeUnlocked);
     document.querySelector("#motor-button").disabled = !state.motorUnlocked;
     document.querySelector("#motor-button").classList.toggle("enabled", state.motorOn);
     document.querySelector("#motor-label").textContent = state.motorUnlocked ? (state.motorOn ? "MOTEUR ACTIF" : "MOTEUR ARRÊTÉ") : "MOTEUR VERROUILLÉ";
@@ -1100,13 +1154,13 @@
     }
 
     if (getPrestigeReward() > 0) {
-      return `Prestige disponible : recommencer au niveau 1 pour gagner ${getPrestigeReward()} point(s).`;
+      return `Prestige disponible : ${getPrestigeReward()} point(s) seront attribués après le reset.`;
     }
     const prestigeGear = state.gears.find((gear) => gear.type === "prestigeGenerator");
     if (!prestigeGear) return "Prestige : achetez et placez le générateur de prestige.";
     const prestigeSpeed = getRotationsPerSecond(prestigeGear);
     if (prestigeSpeed < 5) return `Prestige : atteindre 5 tr/s sur le générateur (actuel ${prestigeSpeed.toFixed(1)} tr/s).`;
-    return `Prestige : maintenir le générateur à 5 tr/s · ${Math.floor(state.prestigeHoldSeconds)} / 10 s.`;
+    return `Prestige : charge actuelle ${state.prestigeCharge.toFixed(2)} · ${getPrestigeChargeRate().toFixed(2)} charge/s.`;
   }
 
   function renderChallenges() {
@@ -1151,8 +1205,8 @@
       const claimButton = document.createElement("button");
       claimButton.type = "button";
       claimButton.disabled = !complete || claimed;
-      claimButton.textContent = claimed ? "Récompense reçue" :
-        `Réclamer · +${challenge.reward} prestige`;
+      claimButton.textContent = claimed ? "Charge reçue" :
+        `Réclamer · +${challenge.reward} charge`;
       claimButton.addEventListener("click", () => claimChallenge(challenge.id));
       card.append(heading, description, progressLabel, progressTrack, claimButton);
       list.append(card);
@@ -1182,7 +1236,7 @@
         copy.append(title, description);
         const costLabel = document.createElement("span");
         costLabel.className = "item-cost";
-        costLabel.textContent = maxed ? "MAX" : `${cost} prestige`;
+        costLabel.textContent = maxed ? "DÉBLOQUÉ" : `${cost} prestige`;
         const levelLabel = document.createElement("small");
         levelLabel.textContent = `NIV. ${level}/${upgrade.maxLevel}`;
         costLabel.append(levelLabel);
@@ -1224,7 +1278,10 @@
       return;
     }
     const center = state.movingGearId !== null ? pointer : gearCenter(gear);
-    const name = gear.id === 0 ? "Roue centrale" : gearTypes[gear.type].name;
+    const name = gear.id === 0 ? "Roue centrale" :
+      gear.type === "toggle" ?
+        `${gearTypes[gear.type].name} · ${gear.active === false ? "désactivé" : "actif"}` :
+        gearTypes[gear.type].name;
     if (gearHoverName.textContent !== name) gearHoverName.textContent = name;
     const labelWidth = gearHoverName.getBoundingClientRect().width || 140;
     gearHoverName.style.left = `${Math.max(labelWidth / 2 + 8, Math.min(width - labelWidth / 2 - 8, center.x))}px`;
@@ -1269,8 +1326,10 @@
       projectedXp += addedRotations * details.xpPerRotation;
       projectedEnergy += addedRotations * (details.energyPerRotation || 0);
       projectedGold *= Math.pow(1.2, state.upgrades.goldIncome) *
+        (1 + state.permanentUpgrades.income * 0.05) *
         (isSpecializedAs("productivity") ? 1.2 : 1);
       projectedXp *= Math.pow(1.2, state.upgrades.xpIncome) *
+        (1 + state.permanentUpgrades.income * 0.05) *
         (isSpecializedAs("productivity") ? 1.2 : 1);
       text = `Couple ${loadDelta >= 0 ? "+" : ""}${loadDelta.toFixed(2)} TQ · cible avec effort ${Math.floor(projectedSpeed / getMaxSpeed() * 100)}% · ${projectedGold.toFixed(1)} or/s · ${projectedXp.toFixed(1)} EXP/s`;
       if (details.energyPerRotation) text += ` · ${projectedEnergy.toFixed(1)} É/s`;
@@ -1424,6 +1483,7 @@
         cost: Math.ceil(details.baseCost * Math.pow(GEAR_COST_GROWTH, state.purchases[type] - 1)),
         depth: placement.parent.depth + (placement.coaxial ? 0 : 1),
         coaxial: placement.coaxial === true,
+        active: type === "toggle",
         rotationProgress: 0
       });
       state.selectedGear = null;
@@ -1512,7 +1572,7 @@
     const details = gear.id === 0 ? { color: "#d8a64d" } : gearTypes[gear.type];
     const teeth = gear.id === 0 ? 16 : Math.max(12, Math.round(radius / 2.5));
     ctx.save();
-    ctx.globalAlpha = alpha;
+    ctx.globalAlpha = gear.type === "toggle" && gear.active === false ? alpha * .55 : alpha;
     ctx.translate(center.x, center.y);
     ctx.rotate(gear.angle || 0);
     ctx.shadowColor = "#0009";
@@ -1576,6 +1636,13 @@
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       ctx.fillText(gearTypes[gear.type].icon, 0, 0);
+    }
+    if (gear.type === "toggle") {
+      ctx.fillStyle = gear.active === false ? "#e58b73" : "#8fcf99";
+      ctx.font = `bold ${radius * .42}px sans-serif`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(gear.active === false ? "×" : "I", 0, 0);
     }
     ctx.save();
     ctx.rotate((gear.originAngle || 0) - Math.PI / 2);
@@ -1759,8 +1826,10 @@
     let earnedGold = 0;
     let earnedXp = 0;
     const goldMultiplier = Math.pow(1.2, state.upgrades.goldIncome) *
+      (1 + state.permanentUpgrades.income * 0.05) *
       (isSpecializedAs("productivity") ? 1.2 : 1);
     const xpMultiplier = Math.pow(1.2, state.upgrades.xpIncome) *
+      (1 + state.permanentUpgrades.income * 0.05) *
       (isSpecializedAs("productivity") ? 1.2 : 1);
     for (const gear of state.gears) {
       const rotations = getRotationsPerSecond(gear) * dt;
@@ -1781,16 +1850,7 @@
     state.xp += earnedXp;
     unlockLevels();
 
-    if (getPrestigeGenerationRate() > 0) {
-      state.prestigeHoldSeconds += dt;
-      if (state.prestigeHoldSeconds >= 10) {
-        state.prestige += 1;
-        state.prestigeHoldSeconds = 0;
-        showToast("1 point de prestige généré après 10 secondes à 5 tr/s.");
-      }
-    } else {
-      state.prestigeHoldSeconds = 0;
-    }
+    state.prestigeCharge += getPrestigeChargeRate() * dt;
 
     const challengeEnergyGain = getEnergyGenerationRate() - getMotorConsumption();
     const hasEnergyGenerator = state.gears.some((gear) => gear.type === "energyGenerator");
@@ -1822,12 +1882,28 @@
     state.hoveredGearId = null;
     gearTrashTarget.hidden = true;
     pointerDown = false;
+    toggleGearPress = null;
     hint.innerHTML = '<span class="hint-key">CLIC / ESPACE</span> maintenus = tourner · bord = engrener · centre = gear-up';
     renderUi();
     draw();
   }
 
   function finishPointerInteraction(event) {
+    if (toggleGearPress !== null) {
+      const toggleGear = state.gears.find((gear) => gear.id === toggleGearPress.gearId);
+      if (toggleGear) {
+        toggleGear.active = toggleGear.active === false;
+        showToast(`${toggleGear.type === "toggle" ? "Engrenage toggle" : gearTypes[toggleGear.type].name} ${
+          toggleGear.active ? "activé" : "désactivé"
+        }.`);
+        renderUi();
+        save();
+      }
+      toggleGearPress = null;
+      pointerDown = false;
+      draw();
+      return;
+    }
     if (state.movingGearId !== null) {
       const movingGear = state.gears.find((gear) => gear.id === state.movingGearId);
       const dropOnTrash = isPointerOverTrash(event);
@@ -1866,6 +1942,14 @@
     canvas.focus({ preventScroll: true });
     canvas.setPointerCapture(event.pointerId);
     event.preventDefault();
+    if (target?.type === "toggle") {
+      toggleGearPress = { gearId: target.id, startX: event.clientX, startY: event.clientY };
+      pointerDown = false;
+      state.hoveredGearId = target.id;
+      renderUi();
+      draw();
+      return;
+    }
     if (target && target.id !== 0 &&
         !state.gears.some((gear) => gear.parentId === target.id)) {
       state.movingGearId = target.id;
@@ -1883,6 +1967,17 @@
   });
   canvas.addEventListener("pointermove", (event) => {
     pointer = getCanvasPoint(event);
+    if (toggleGearPress !== null &&
+        Math.hypot(event.clientX - toggleGearPress.startX, event.clientY - toggleGearPress.startY) >= 8 &&
+        !state.gears.some((gear) => gear.parentId === toggleGearPress.gearId)) {
+      const gearId = toggleGearPress.gearId;
+      toggleGearPress = null;
+      state.movingGearId = gearId;
+      state.hoveredGearId = gearId;
+      gearTrashTarget.hidden = false;
+      hint.innerHTML = '<span class="hint-key">DÉPLACEMENT</span> relâchez sur un nouvel emplacement ou sur la corbeille';
+      renderUi();
+    }
     if (state.movingGearId === null) {
       const targetId = gearAt(pointer.x, pointer.y)?.id ?? null;
       if (targetId !== state.hoveredGearId) {
@@ -1904,7 +1999,10 @@
   canvas.addEventListener("pointercancel", cancelPointerInteraction);
   canvas.addEventListener("lostpointercapture", () => {
     if (state.movingGearId !== null) cancelPointerInteraction();
-    else pointerDown = false;
+    else {
+      pointerDown = false;
+      toggleGearPress = null;
+    }
   });
   window.addEventListener("keydown", handleCheatToggleSequence, true);
   window.addEventListener("keydown", (event) => {
@@ -1943,6 +2041,7 @@
   window.addEventListener("blur", () => {
     pointerDown = false;
     shopGearDrag = null;
+    toggleGearPress = null;
     spaceDown = false;
     state.movingGearId = null;
     state.hoveredGearId = null;

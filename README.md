@@ -20,6 +20,9 @@ Puis ouvrez <http://localhost:8000>.
   espace, pour entraîner la roue sans faire défiler la page. La vitesse augmente
   progressivement selon le couple disponible et le poids total du mécanisme :
   plus il est lourd par rapport à la puissance, plus la mise en vitesse est lente.
+  Le cycle commence avec 0 or et 0 EXP ; la roue centrale produit désormais
+  suffisamment de ressources pour atteindre rapidement les premiers
+  déblocages.
 - La roue centrale rapporte de l’or et de l’expérience à chaque rotation. Les
   engrenages affichent un popup d’or à chaque révolution complète et ajoutent
   leurs propres gains par rotation ; plus ils tournent vite, plus les gains par
@@ -30,8 +33,9 @@ Puis ouvrez <http://localhost:8000>.
   toujours à 100% de puissance et adapte sa consommation au couple fourni.
   Maintenez **Shift** en cliquant sur une amélioration pour en acheter le maximum
   possible avec l’or disponible.
-- La boutique regroupe les **Améliorations** et les **Engrenages** dans deux
-  onglets. Un indicateur signale une amélioration achetable ; il disparaît quand
+- La boutique regroupe les **Améliorations**, les **Engrenages**, les **Défis**
+  et le **Prestige** dans quatre onglets. Les onglets verrouillés restent cachés.
+  Un indicateur signale une amélioration achetable ; il disparaît quand
   l’onglet est consulté et revient lorsqu’une amélioration devient de nouveau
   disponible. Le moteur consomme de l’énergie ; son couple maximal disponible
   baisse avec la réserve (et le moteur s’arrête à zéro). Un générateur d’énergie,
@@ -48,25 +52,29 @@ Puis ouvrez <http://localhost:8000>.
   croissant. Le choix reste réversible et ne bloque pas les autres améliorations.
 - Un objectif suivant apparaît avec la progression : il rappelle les prochains
   déblocages, la spécialisation ou les conditions du générateur de prestige.
-- Le générateur de prestige se débloque au niveau 6. Il produit un point après
-  avoir maintenu au moins 5 tours par seconde pendant 10 secondes consécutives ;
-  toute baisse sous ce seuil remet le compteur à zéro. Chaque point augmente
-  son poids d’une unité. Les générateurs sont dans la catégorie **Spéciaux** ;
+- Le générateur de prestige se débloque au niveau 6. Il charge du prestige à
+  partir de 5 tours par seconde, proportionnellement à la vitesse. La charge
+  peut aussi être augmentée par les défis, mais les points ne sont attribués
+  qu’au déclenchement du prestige. Chaque point de prestige disponible augmente
+  le poids du générateur d’une unité. Les générateurs sont dans la catégorie
+  **Spéciaux** ;
   un seul exemplaire de chaque type peut être en service. Ils ne produisent pas
   d’or ni d’expérience.
-- Les **défis** offrent des points de prestige uniques : effectuer 100 ou 1 000
+- Les **défis** offrent des charges de prestige uniques : effectuer 100 ou 1 000
   rotations, monter un gear-up, faire fonctionner le moteur avec un surplus
   d’énergie pendant 10 secondes, atteindre la vitesse maximale, installer
   8 engrenages, posséder 10 000 ◈ ou atteindre le niveau 15. Les derniers jalons
   demandent une transmission et une progression bien développées. Une fois un
-  défi accompli, sa récompense reste disponible même si la vitesse ou les
-  ressources diminuent ensuite. Réclamez les récompenses dans l’onglet **Défis**.
+  défi accompli, sa charge reste disponible même si la vitesse ou les
+  ressources diminuent ensuite. Réclamez la charge dans l’onglet **Défis**.
 - À partir du niveau 10, effectuez un **prestige** pour recommencer au niveau 1
-  et gagner des points selon votre niveau (le gain augmente tous les trois
-  niveaux). Les points, défis réclamés et bonus permanents sont conservés ; les
+  et recevoir les points issus du niveau atteint et de la charge accumulée
+  (le bonus de niveau augmente tous les trois niveaux). Les points, défis
+  réclamés et bonus permanents sont conservés ; les
   ressources de cycle, engrenages et améliorations classiques sont réinitialisés.
-  Achetez dans l’onglet **Prestige** des fonds de départ ou du couple manuel
-  permanent.
+  Achetez dans l’onglet **Prestige** des fonds de départ, du couple manuel,
+  de la vitesse, des revenus, du rendement de prestige ou les plans permanents
+  du mini, du géant et du toggle.
 - Les engrenages se débloquent progressivement. Chaque fiche indique son
   diamètre, ses gains par rotation, son poids et une estimation de son impact
   s’il est posé sur la roue centrale. Après l’achat, le fantôme de placement
@@ -74,7 +82,8 @@ Puis ouvrez <http://localhost:8000>.
   d’énergie selon l’emplacement choisi. Cliquez sur le bord d’une roue pour
   l’engrener, ou près de son centre pour superposer des tailles différentes et
   créer un gear-up. Les engrenages générateurs se placent dans l’atelier comme
-  les autres roues. Vous pouvez aussi glisser une fiche d’engrenage du shop
+  les autres roues. Les engrenages sont triés du plus petit au plus grand.
+  Vous pouvez aussi glisser une fiche d’engrenage du shop
   directement dans l’atelier pour l’acheter et le poser. Les touches **1 à 0**
   achètent l’engrenage portant la touche correspondante.
 - La vitesse suit le rapport entre le couple total disponible et le couple
@@ -90,6 +99,12 @@ Puis ouvrez <http://localhost:8000>.
   Après un achat, annulez la pose avec le bouton dans l’atelier ou
   **Échap** pour récupérer le coût exact, y compris si la page est rechargée
   avant la pose.
+- Les engrenages **toggle** peuvent être activés ou désactivés en cliquant dessus.
+  Lorsqu’un toggle est désactivé, lui-même et tous les engrenages qui dépendent
+  de lui cessent de tourner.
+- Les informations encore verrouillées restent masquées : statistiques moteur,
+  réserve d’énergie, prestige, onglet prestige et fiches d’engrenages non
+  débloqués apparaissent uniquement lorsqu’ils deviennent disponibles.
 - La progression est sauvegardée automatiquement dans le stockage local du
   navigateur toutes les 1,5 secondes. Le bouton 💾 force une sauvegarde
   immédiate. Les sauvegardes endommagées sont signalées et ne sont pas écrasées

@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#11141a">
     <title>CogCremental — Atelier mécanique</title>
     <link rel="stylesheet" href="styles.css">
-    <script src="game.js?v=20261208-speed-indicator" defer></script>
+    <script src="game.js?v=20261209-prestige" defer></script>
   </head>
   <body>
     <div class="app-shell">
@@ -41,7 +41,16 @@
             <div class="resource-icon" aria-hidden="true">✳</div>
             <div><span class="resource-name">EXPÉRIENCE</span><strong id="xp-value">0</strong><small id="xp-rate">+0 /s</small></div>
           </article>
-          <article class="resource-card energy-card">
+          <article class="resource-card" id="level-resource-card">
+            <div class="resource-icon level-icon" aria-hidden="true">↗</div>
+            <div class="progress-resource">
+              <span class="resource-name">PROGRESSION <b id="level-label-inline">NIV. 1</b></span>
+              <div class="progress-track"><span id="xp-progress"></span></div>
+              <small id="xp-progress-label">0 / 80 EXP</small>
+              <small class="next-objective"><strong>OBJECTIF</strong><span id="next-objective">Niveau 2 : débloquer de nouveaux engrenages.</span></small>
+            </div>
+          </article>
+          <article class="resource-card energy-card" id="energy-resource-card" hidden>
             <div class="resource-icon" aria-hidden="true">ϟ</div>
             <div>
               <span class="resource-name">ÉNERGIE</span>
@@ -52,7 +61,7 @@
               <small id="energy-state">Réserve disponible</small>
             </div>
           </article>
-          <article class="resource-card prestige-card">
+          <article class="resource-card prestige-card" id="prestige-resource-card" hidden>
             <div class="resource-icon" aria-hidden="true">✧</div>
             <div>
               <span class="resource-name">PRESTIGE</span>
@@ -60,15 +69,6 @@
               <small id="prestige-rate">+0.0/s</small>
               <span class="prestige-resource-track"><span id="prestige-progress"></span></span>
               <small id="prestige-status">Générateur débloqué au niveau 6</small>
-            </div>
-          </article>
-          <article class="resource-card">
-            <div class="resource-icon level-icon" aria-hidden="true">↗</div>
-            <div class="progress-resource">
-              <span class="resource-name">PROGRESSION <b id="level-label-inline">NIV. 1</b></span>
-              <div class="progress-track"><span id="xp-progress"></span></div>
-              <small id="xp-progress-label">0 / 100 EXP</small>
-              <small class="next-objective"><strong>OBJECTIF</strong><span id="next-objective">Niveau 2 : débloquer de nouveaux engrenages.</span></small>
             </div>
           </article>
         </section>
@@ -98,7 +98,7 @@
               <div class="turn-stat"><span class="stat-symbol">⌁</span><span><strong id="spin-progress-value">0%</strong><small>VITESSE MAX.</small><small class="speed-limit-note" id="speed-limit-note">Maintenez clic ou Espace pour tourner</small></span></div>
               <button class="motor-button" id="motor-button" type="button" disabled><span class="motor-symbol">ϟ</span><span id="motor-label">MOTEUR VERROUILLÉ</span><span class="toggle-track"><i></i></span></button>
             </div>
-            <section class="engine-stats-panel" id="engine-stats-panel" aria-labelledby="motor-stats-title">
+            <section class="engine-stats-panel" id="engine-stats-panel" aria-labelledby="motor-stats-title" hidden>
               <div class="motor-dialog-heading">
                 <div><p class="eyebrow">TRANSMISSION PRINCIPALE</p><h2 id="motor-stats-title">Statistiques moteur</h2></div>
               </div>
@@ -131,7 +131,7 @@
                 <button class="shop-tab" id="shop-tab-challenges" type="button" role="tab" aria-selected="false" aria-controls="shop-challenges-panel" tabindex="-1" data-shop-tab="challenges">
                   Défis
                 </button>
-                <button class="shop-tab" id="shop-tab-prestige" type="button" role="tab" aria-selected="false" aria-controls="shop-prestige-panel" tabindex="-1" data-shop-tab="prestige">
+                <button class="shop-tab" id="shop-tab-prestige" type="button" role="tab" aria-selected="false" aria-controls="shop-prestige-panel" tabindex="-1" data-shop-tab="prestige" hidden>
                   Prestige
                 </button>
               </div>
@@ -169,11 +169,11 @@
                 </section>
               </section>
               <section class="shop-view" id="shop-challenges-panel" role="tabpanel" aria-labelledby="shop-tab-challenges" data-shop-panel="challenges" hidden>
-                <p class="shop-instruction">Terminez chaque défi une fois et réclamez ses points de prestige.</p>
+                <p class="shop-instruction">Terminez chaque défi une fois pour ajouter de la charge de prestige, convertie en points au prochain prestige.</p>
                 <div class="challenge-list" id="challenge-list"></div>
               </section>
               <section class="shop-view prestige-shop-view" id="shop-prestige-panel" role="tabpanel" aria-labelledby="shop-tab-prestige" data-shop-panel="prestige" hidden>
-                <p class="shop-instruction">Le prestige remet à zéro la progression de l’atelier, mais conserve les points, défis réclamés et bonus permanents.</p>
+                <p class="shop-instruction">Le prestige remet à zéro la progression de l’atelier, conserve les points, défis et bonus permanents, puis attribue les points gagnés par la charge actuelle.</p>
                 <section class="prestige-reset-panel">
                   <h3>Recommencer un cycle</h3>
                   <p id="prestige-reset-status">Débloqué au niveau 10.</p>
