@@ -137,13 +137,9 @@ h2 { margin: 0; font: 500 16px var(--display); letter-spacing: -.02em; }
 .turn-stat small { display: block; margin-top: 3px; color: #808894; font-size: 8px; }
 .turn-stat .speed-limit-note { max-width: 150px; margin-top: 3px; color: #a7adba; font: 7px/1.3 var(--mono); letter-spacing: 0; }
 .motor-button { margin-left: auto; padding: 8px 10px; display: flex; gap: 8px; align-items: center; background: #20252e; border: 1px solid #343b46; border-radius: 6px; color: #9098a4; font: 9px var(--mono); cursor: pointer; }
-.motor-button:disabled { opacity: .6; cursor: not-allowed; }
+.motor-button { cursor: default; }
 .motor-button.enabled { color: #e6b35a; border-color: #8d6a32; }
 .motor-symbol { font-size: 15px; }
-.toggle-track { width: 23px; height: 13px; border-radius: 9px; padding: 2px; background: #373e49; }
-.toggle-track i { display: block; width: 9px; height: 9px; border-radius: 50%; background: #9098a4; transition: transform .2s, background .2s; }
-.motor-button.enabled .toggle-track { background: #926b31; }
-.motor-button.enabled .toggle-track i { transform: translateX(10px); background: #ffe0a2; }
 
 .side-column { display: grid; gap: 17px; }
 .compact-heading { padding-bottom: 13px; }

@@ -30,7 +30,8 @@ Puis ouvrez <http://localhost:8000>.
 - L’amélioration **Force manuelle** augmente le couple du joueur. Si le
   couple manuel ne suffit pas, le moteur fournit uniquement le couple manquant
   et ne consomme rien si le joueur couvre toute la demande. Le moteur tourne
-  toujours à 100% de puissance et adapte sa consommation au couple fourni.
+  automatiquement dès son achat, sans interrupteur, à 100% de puissance et
+  adapte sa consommation au couple fourni.
   Maintenez **Shift** en cliquant sur une amélioration pour en acheter le maximum
   possible avec l’or disponible.
 - La boutique regroupe les **Améliorations**, les **Engrenages**, les **Défis**
@@ -38,7 +39,7 @@ Puis ouvrez <http://localhost:8000>.
   Un indicateur signale une amélioration achetable ; il disparaît quand
   l’onglet est consulté et revient lorsqu’une amélioration devient de nouveau
   disponible. Le moteur consomme de l’énergie ; son couple maximal disponible
-  baisse avec la réserve (et le moteur s’arrête à zéro). Un générateur d’énergie,
+  baisse avec la réserve et devient nul si elle est vide. Un générateur d’énergie,
   débloqué au niveau 3, produit 0,5 unité à chaque rotation. La réserve est
   plafonnée à 1 000 unités. La jauge indique séparément la génération, la
   consommation du moteur et le bilan énergétique net.
@@ -53,10 +54,12 @@ Puis ouvrez <http://localhost:8000>.
 - Un objectif suivant apparaît avec la progression : il rappelle les prochains
   déblocages, la spécialisation ou les conditions du générateur de prestige.
 - Le générateur de prestige se débloque au niveau 6. Il charge du prestige à
-  partir de 5 tours par seconde, proportionnellement à la vitesse. La charge
-  peut aussi être augmentée par les défis, mais les points ne sont attribués
-  qu’au déclenchement du prestige. Chaque point de prestige disponible augmente
-  le poids du générateur d’une unité. Les générateurs sont dans la catégorie
+  une vitesse proportionnelle à ses rotations, sans seuil ni plafond de débit.
+  Chaque charge accumulée augmente le couple demandé par le générateur, ce qui
+  ralentit progressivement son accumulation sans l’arrêter. La charge peut aussi
+  être augmentée par les défis, mais les points ne sont attribués qu’au
+  déclenchement du prestige. Chaque point de prestige disponible augmente
+  également le poids du générateur d’une unité. Les générateurs sont dans la catégorie
   **Spéciaux** ;
   un seul exemplaire de chaque type peut être en service. Ils ne produisent pas
   d’or ni d’expérience.
@@ -74,7 +77,8 @@ Puis ouvrez <http://localhost:8000>.
   ressources de cycle, engrenages et améliorations classiques sont réinitialisés.
   Achetez dans l’onglet **Prestige** des fonds de départ, du couple manuel,
   de la vitesse, des revenus, du rendement de prestige ou les plans permanents
-  du mini, du géant et du toggle.
+  du mini, du géant et du toggle. Après sa première ouverture, l’onglet Prestige reste
+  disponible, y compris après un prestige.
 - Les engrenages se débloquent progressivement. Chaque fiche indique son
   diamètre, ses gains par rotation, son poids et une estimation de son impact
   s’il est posé sur la roue centrale. Après l’achat, le fantôme de placement
@@ -99,9 +103,12 @@ Puis ouvrez <http://localhost:8000>.
   Après un achat, annulez la pose avec le bouton dans l’atelier ou
   **Échap** pour récupérer le coût exact, y compris si la page est rechargée
   avant la pose.
-- Les engrenages **toggle** peuvent être activés ou désactivés en cliquant dessus.
-  Lorsqu’un toggle est désactivé, lui-même et tous les engrenages qui dépendent
-  de lui cessent de tourner.
+- Une icône **i** marque les engrenages nouvellement débloqués après une montée
+  de niveau ou l’achat d’un plan de prestige ; elle disparaît après consultation
+  de l’onglet Engrenages.
+- Les engrenages **toggle**, débloqués dans la boutique Prestige, peuvent être
+  activés ou désactivés d’un clic ; une branche désactivée ne transmet plus
+  son mouvement.
 - Les informations encore verrouillées restent masquées : statistiques moteur,
   réserve d’énergie, prestige, onglet prestige et fiches d’engrenages non
   débloqués apparaissent uniquement lorsqu’ils deviennent disponibles.
