@@ -54,9 +54,13 @@ Puis ouvrez <http://localhost:8000>.
   son poids d’une unité. Les générateurs sont dans la catégorie **Spéciaux** ;
   un seul exemplaire de chaque type peut être en service. Ils ne produisent pas
   d’or ni d’expérience.
-- Les **défis** offrent des points de prestige uniques : effectuer 100 rotations,
-  monter un gear-up et faire fonctionner le moteur avec un surplus d’énergie
-  pendant 10 secondes. Réclamez les récompenses dans l’onglet **Défis**.
+- Les **défis** offrent des points de prestige uniques : effectuer 100 ou 1 000
+  rotations, monter un gear-up, faire fonctionner le moteur avec un surplus
+  d’énergie pendant 10 secondes, atteindre la vitesse maximale, installer
+  8 engrenages, posséder 10 000 ◈ ou atteindre le niveau 15. Les derniers jalons
+  demandent une transmission et une progression bien développées. Une fois un
+  défi accompli, sa récompense reste disponible même si la vitesse ou les
+  ressources diminuent ensuite. Réclamez les récompenses dans l’onglet **Défis**.
 - À partir du niveau 10, effectuez un **prestige** pour recommencer au niveau 1
   et gagner des points selon votre niveau (le gain augmente tous les trois
   niveaux). Les points, défis réclamés et bonus permanents sont conservés ; les

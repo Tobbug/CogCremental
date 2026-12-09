@@ -42,9 +42,14 @@
     { id: "manualTorque", name: "Force ancestrale", description: "+0,5 TQ manuel permanent", baseCost: 2, growth: 1.8, maxLevel: 10 }
   ];
   const challenges = [
-    { id: "first-turns", name: "Mise en route", description: "Effectuer 100 rotations principales.", reward: 1 },
-    { id: "gear-up", name: "Engrenages coaxiaux", description: "Installer un engrenage en gear-up sur un autre.", reward: 1 },
-    { id: "energy-loop", name: "Boucle énergétique", description: "Faire tourner le moteur avec un bilan d’énergie positif pendant 10 secondes.", reward: 2 }
+    { id: "first-turns", name: "Mise en route", description: "Effectuer 100 rotations principales.", metric: "rotations", target: 100, reward: 1 },
+    { id: "gear-up", name: "Engrenages coaxiaux", description: "Installer un engrenage en gear-up sur un autre.", metric: "gear-up", target: 1, reward: 1 },
+    { id: "energy-loop", name: "Boucle énergétique", description: "Faire tourner le moteur avec un bilan d’énergie positif pendant 10 secondes.", metric: "energy-loop", target: 10, reward: 2 },
+    { id: "long-run", name: "Endurance mécanique", description: "Accumuler 1 000 rotations principales au cours du cycle.", metric: "rotations", target: 1000, reward: 2 },
+    { id: "gear-network", name: "Transmission en réseau", description: "Installer 8 engrenages supplémentaires dans l’atelier.", metric: "gears", target: 8, reward: 2 },
+    { id: "full-speed", name: "Pleine vitesse", description: "Atteindre 100% de la vitesse maximale de la roue principale.", metric: "speed", target: 100, reward: 1 },
+    { id: "treasury", name: "Trésor mécanique", description: "Posséder 10 000 ◈ simultanément.", metric: "gold", target: 10000, reward: 3 },
+    { id: "veteran", name: "Maître d’atelier", description: "Atteindre le niveau 15 dans un même cycle.", metric: "level", target: 15, reward: 3 }
   ];
 
   function createInitialState() {
@@ -58,6 +63,7 @@
       prestigeHoldSeconds: 0,
       challengeEnergySeconds: 0,
       claimedChallenges: [],
+      completedChallenges: [],
       permanentUpgrades: { startingGold: 0, manualTorque: 0 },
       mainSpeed: 0,
       motorUnlocked: false,
@@ -184,6 +190,14 @@
         .filter((challenge) => saved.claimedChallenges.includes(challenge.id))
         .map((challenge) => challenge.id);
     }
+    if (Array.isArray(saved.completedChallenges)) {
+      state.completedChallenges = challenges
+        .filter((challenge) => saved.completedChallenges.includes(challenge.id) ||
+          state.claimedChallenges.includes(challenge.id))
+        .map((challenge) => challenge.id);
+    } else {
+      state.completedChallenges = [...state.claimedChallenges];
+    }
     if (saved.purchases && typeof saved.purchases === "object") {
       for (const key of Object.keys(state.purchases)) {
         const value = saved.purchases[key];
@@ -297,6 +311,7 @@
         gold: state.gold, xp: state.xp, level: state.level, energy: state.energy,
         rotations: state.rotations, prestige: state.prestige,
         claimedChallenges: state.claimedChallenges,
+        completedChallenges: state.completedChallenges,
         permanentUpgrades: state.permanentUpgrades,
         selectedGear: state.selectedGear,
         mainRotationProgress: state.gears[0].rotationProgress,
@@ -556,16 +571,71 @@
     save();
   }
 
+  function getChallengeProgress(challenge) {
+    switch (challenge.metric) {
+      case "rotations":
+        return Math.min(challenge.target, state.rotations);
+      case "gear-up":
+        return Number(state.gears.some((gear) => gear.coaxial));
+      case "energy-loop":
+        return Math.min(challenge.target, state.challengeEnergySeconds);
+      case "gears":
+        return Math.min(challenge.target, Math.max(0, state.gears.length - 1));
+      case "speed":
+        return Math.min(challenge.target, Math.round(Math.abs(state.mainSpeed) / getMaxSpeed() * 100));
+      case "gold":
+        return Math.min(challenge.target, state.gold);
+      case "level":
+        return Math.min(challenge.target, state.level);
+      default:
+        return 0;
+    }
+  }
+
+  function formatChallengeProgress(challenge, progress) {
+    switch (challenge.metric) {
+      case "rotations":
+        return `${money.format(Math.floor(progress))} / ${money.format(challenge.target)} rotations`;
+      case "gear-up":
+        return progress ? "Gear-up installé" : "Aucun gear-up installé";
+      case "energy-loop":
+        return `${Math.floor(progress)} / ${challenge.target} secondes`;
+      case "gears":
+        return `${Math.floor(progress)} / ${challenge.target} engrenages`;
+      case "speed":
+        return `${Math.floor(progress)} / ${challenge.target}% vitesse max`;
+      case "gold":
+        return `${money.format(Math.floor(progress))} / ${money.format(challenge.target)} ◈`;
+      case "level":
+        return `NIV. ${Math.floor(progress)} / ${challenge.target}`;
+      default:
+        return "";
+    }
+  }
+
   function isChallengeComplete(id) {
-    if (id === "first-turns") return state.rotations >= 100;
-    if (id === "gear-up") return state.gears.some((gear) => gear.coaxial);
-    if (id === "energy-loop") return state.challengeEnergySeconds >= 10;
-    return false;
+    const challenge = challenges.find((candidate) => candidate.id === id);
+    return challenge !== undefined &&
+      (state.completedChallenges.includes(id) || state.claimedChallenges.includes(id) ||
+        getChallengeProgress(challenge) >= challenge.target);
+  }
+
+  function recordCompletedChallenges() {
+    let updated = false;
+    for (const challenge of challenges) {
+      if (state.completedChallenges.includes(challenge.id) ||
+          state.claimedChallenges.includes(challenge.id) ||
+          getChallengeProgress(challenge) < challenge.target) continue;
+      state.completedChallenges.push(challenge.id);
+      updated = true;
+    }
+    if (updated) save();
   }
 
   function claimChallenge(id) {
     const challenge = challenges.find((candidate) => candidate.id === id);
     if (!challenge || state.claimedChallenges.includes(id) || !isChallengeComplete(id)) return;
+    if (!state.completedChallenges.includes(id)) state.completedChallenges.push(id);
     state.claimedChallenges.push(id);
     state.prestige += challenge.reward;
     showToast(`Défi « ${challenge.name} » terminé : +${challenge.reward} points de prestige.`);
@@ -1042,22 +1112,18 @@
   function renderChallenges() {
     const list = document.querySelector("#challenge-list");
     const signature = JSON.stringify([
-      Math.floor(state.rotations),
-      state.gears.some((gear) => gear.coaxial),
-      Math.floor(state.challengeEnergySeconds),
-      state.claimedChallenges
+      challenges.map((challenge) => Math.floor(getChallengeProgress(challenge))),
+      state.claimedChallenges,
+      state.completedChallenges
     ]);
     if (signature === challengeSignature) return;
     challengeSignature = signature;
     list.replaceChildren();
     for (const challenge of challenges) {
       const claimed = state.claimedChallenges.includes(challenge.id);
+      const currentProgress = getChallengeProgress(challenge);
       const complete = isChallengeComplete(challenge.id);
-      const progress = challenge.id === "first-turns" ?
-        `${money.format(Math.min(100, Math.floor(state.rotations)))} / 100 rotations` :
-        challenge.id === "gear-up" ?
-          complete ? "Gear-up installé" : "Aucun gear-up installé" :
-          `${Math.floor(state.challengeEnergySeconds)} / 10 secondes`;
+      const progress = complete ? challenge.target : currentProgress;
       const card = document.createElement("article");
       card.className = `challenge-card${complete ? " complete" : ""}${claimed ? " claimed" : ""}`;
       const heading = document.createElement("div");
@@ -1070,7 +1136,7 @@
       const description = document.createElement("p");
       description.textContent = challenge.description;
       const progressLabel = document.createElement("small");
-      progressLabel.textContent = progress;
+      progressLabel.textContent = formatChallengeProgress(challenge, progress);
       const progressTrack = document.createElement("span");
       progressTrack.className = "challenge-progress";
       progressTrack.setAttribute("role", "progressbar");
@@ -1078,10 +1144,7 @@
       progressTrack.setAttribute("aria-valuemin", "0");
       progressTrack.setAttribute("aria-valuemax", "100");
       const progressBar = document.createElement("span");
-      const progressValue = challenge.id === "first-turns" ?
-        Math.min(1, state.rotations / 100) :
-        challenge.id === "gear-up" ? Number(complete) :
-          Math.min(1, state.challengeEnergySeconds / 10);
+      const progressValue = Math.min(1, progress / challenge.target);
       progressBar.style.width = `${progressValue * 100}%`;
       progressTrack.setAttribute("aria-valuenow", `${Math.round(progressValue * 100)}`);
       progressTrack.append(progressBar);
@@ -1739,6 +1802,7 @@
 
     for (const popup of goldPopups) popup.age += dt;
     goldPopups = goldPopups.filter((popup) => popup.age < 1.1);
+    recordCompletedChallenges();
   }
 
   function getCanvasPoint(event) {
