@@ -192,6 +192,27 @@ h2 { margin: 0; font: 500 16px var(--display); letter-spacing: -.02em; }
 .special-gear-category h3 { margin: 0 15px 8px; color: #c3a7ef; font: 10px var(--mono); letter-spacing: .1em; text-transform: uppercase; }
 .gear-hotkey { display: inline-grid; min-width: 17px; height: 17px; margin-top: 4px; place-items: center; border: 1px solid #444d59; border-radius: 4px; color: #aab3c0; font: 9px var(--mono); }
 .gear-refund { display: block; margin-top: 3px; color: #8e969f; font: 8px var(--mono); }
+.contract-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 13px 10px; padding: 9px 10px; border: 1px solid #4b473a; border-radius: 6px; background: #24231f; }
+.contract-toolbar > div { display: grid; gap: 3px; min-width: 0; }
+.contract-toolbar-label { color: #9b927f; font: 8px var(--mono); letter-spacing: .08em; }
+.contract-toolbar strong { color: #dec58f; font: 9px var(--mono); }
+.contract-reset-button { flex: 0 0 auto; padding: 7px 8px; border: 1px solid #75613f; border-radius: 4px; background: #30281d; color: #e4c17f; font: 8px var(--mono); cursor: pointer; }
+.contract-reset-button:disabled { border-color: #343a42; background: #20242b; color: #7d858f; cursor: default; }
+.contract-list { display: grid; gap: 7px; padding: 0 13px 13px; }
+.contract-card { padding: 10px; border: 1px solid #303641; border-radius: 6px; background: #1d222a; }
+.contract-card.active { border-color: #9a7742; background: #24231f; }
+.contract-card.complete { border-color: #567b5f; }
+.contract-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.contract-heading > span:first-child { display: grid; gap: 3px; }
+.contract-heading strong { color: #e4e7eb; font: 500 10px var(--display); }
+.contract-heading small { color: #969eaa; font-size: 8px; line-height: 1.35; }
+.contract-stars { flex: 0 0 auto; color: #d9b86d; font: 11px var(--mono); letter-spacing: 1px; }
+.contract-requirements { display: grid; grid-template-columns: 1.35fr 1fr 1fr; gap: 6px; margin: 8px 0; color: #7f8793; font: 8px/1.4 var(--mono); }
+.contract-requirements strong { color: #c6a976; font-size: 8px; }
+.contract-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.contract-actions button { padding: 7px 8px; border: 1px solid #454d58; border-radius: 4px; background: #20252d; color: #abb3be; font: 8px var(--mono); cursor: pointer; }
+.contract-actions .contract-test-button { border-color: #75613f; color: #dfc07f; }
+.contract-actions button:disabled { opacity: .55; cursor: default; }
 .challenge-list, .prestige-upgrades-list { display: grid; gap: 7px; padding: 0 13px 13px; }
 .challenge-card, .prestige-reset-panel, .prestige-upgrades-panel { padding: 10px; border: 1px solid #303641; border-radius: 6px; background: #1d222a; }
 .challenge-card.complete { border-color: #567b5f; }

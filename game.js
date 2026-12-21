@@ -60,6 +60,18 @@
     { id: "treasury", name: "Trésor mécanique", description: "Posséder 10 000 ◈ simultanément.", metric: "gold", target: 10000, reward: 3 },
     { id: "veteran", name: "Maître d’atelier", description: "Atteindre le niveau 15 dans un même cycle.", metric: "level", target: 15, reward: 3 }
   ];
+  const contracts = [
+    { id: "starter", name: "Pont de démonstration", brief: "Obtenir une transmission nette assez rapide pour un premier essai.",
+      budget: 180, duration: 12, goal: "Atteindre 60 tr/min", goalMetric: "rpm", target: 60, qualityMetric: "rpm", qualityTarget: 90, reward: 120 },
+    { id: "efficient-loop", name: "Boucle à faible empreinte", brief: "Maintenir un bilan énergétique positif sans surcharger le réseau.",
+      budget: 300, duration: 15, goal: "Maintenir +É pendant 8 secondes", goalMetric: "energyStable", target: 8, qualityMetric: "energyStable", qualityTarget: 12, reward: 180 },
+    { id: "gear-network", name: "Réseau redondant", brief: "Construire une transmission complexe en respectant son budget.",
+      budget: 650, duration: 15, goal: "Installer 8 engrenages", goalMetric: "gears", target: 8, qualityMetric: "rpm", qualityTarget: 70, reward: 260 },
+    { id: "manual-line", name: "Ligne sans moteur", brief: "Produire une ligne efficace avec seulement la force manuelle.",
+      budget: 420, duration: 15, goal: "Atteindre 70 tr/min sans moteur", goalMetric: "manual", target: 70, qualityMetric: "rpm", qualityTarget: 100, reward: 220 },
+    { id: "high-output", name: "Atelier haute cadence", brief: "Créer une transmission rentable capable de franchir les jalons de fin de cycle.",
+      budget: 1200, duration: 18, goal: "Niveau 15 et 10 000 ◈", goalMetric: "late", target: 1, qualityMetric: "gears", qualityTarget: 8, reward: 500 }
+  ];
 
   function createInitialState() {
     return {
@@ -75,6 +87,8 @@
       challengeEnergySeconds: 0,
       claimedChallenges: [],
       completedChallenges: [],
+      contractStars: {},
+      activeContract: null,
       permanentUpgrades: {
         startingGold: 0, manualTorque: 0, maxSpeed: 0, income: 0,
         prestigeYield: 0, unlockMini: 0, unlockGiant: 0, unlockToggle: 0
@@ -131,6 +145,11 @@
   let saveBlocked = false;
   let challengeSignature = "";
   let prestigeUpgradeSignature = "";
+  let contractSignature = "";
+  let contractSnapshot = null;
+  let contractTestRunning = false;
+  let contractTestRemaining = 0;
+  let contractTestStableSeconds = 0;
   const cheatToggleSequence = [
     "ArrowUp", "ArrowUp", "ArrowDown", "ArrowDown",
     "ArrowLeft", "ArrowRight", "ArrowLeft", "ArrowRight"
@@ -217,6 +236,18 @@
         .map((challenge) => challenge.id);
     } else {
       state.completedChallenges = [...state.claimedChallenges];
+    }
+    if (saved.contractStars && typeof saved.contractStars === "object") {
+      for (const contract of contracts) {
+        const stars = saved.contractStars[contract.id];
+        if (Number.isInteger(stars) && stars >= 0 && stars <= 3) {
+          state.contractStars[contract.id] = stars;
+        }
+      }
+    }
+    if (typeof saved.activeContract === "string" &&
+        contracts.some((contract) => contract.id === saved.activeContract)) {
+      state.activeContract = saved.activeContract;
     }
     if (saved.purchases && typeof saved.purchases === "object") {
       for (const key of Object.keys(state.purchases)) {
@@ -341,6 +372,8 @@
         newGearUnlocks: state.newGearUnlocks,
         claimedChallenges: state.claimedChallenges,
         completedChallenges: state.completedChallenges,
+        contractStars: state.contractStars,
+        activeContract: state.activeContract,
         permanentUpgrades: state.permanentUpgrades,
         selectedGear: state.selectedGear,
         mainRotationProgress: state.gears[0].rotationProgress,
@@ -670,6 +703,124 @@
       updated = true;
     }
     if (updated) save();
+  }
+
+  function getContractRpm() {
+    return Math.abs(state.mainSpeed) * 60 / TAU;
+  }
+
+  function getContractInstallationCost() {
+    return state.gears
+      .filter((gear) => gear.id !== 0)
+      .reduce((sum, gear) => sum + (Number.isFinite(gear.cost) ? gear.cost : gearTypes[gear.type].baseCost), 0);
+  }
+
+  function getContractMetric(metric) {
+    switch (metric) {
+      case "rpm":
+        return getContractRpm();
+      case "gears":
+        return Math.max(0, state.gears.length - 1);
+      case "energyStable":
+        return contractTestStableSeconds;
+      case "manual":
+        return state.motorUnlocked ? 0 : getContractRpm();
+      default:
+        return 0;
+    }
+  }
+
+  function getContractGoalPassed(contract) {
+    if (contract.goalMetric === "late") {
+      return state.level >= 15 && state.gold >= 10000;
+    }
+    if (contract.goalMetric === "manual") {
+      return !state.motorUnlocked && getContractRpm() >= contract.target;
+    }
+    return getContractMetric(contract.goalMetric) >= contract.target;
+  }
+
+  function getContractQualityPassed(contract) {
+    if (contract.qualityMetric === "rpm") {
+      return getContractRpm() >= contract.qualityTarget;
+    }
+    return getContractMetric(contract.qualityMetric) >= contract.qualityTarget;
+  }
+
+  function selectContract(id) {
+    if (!contracts.some((contract) => contract.id === id)) return;
+    state.activeContract = id;
+    contractSignature = "";
+    save();
+  }
+
+  function startContractTest() {
+    const contract = contracts.find((candidate) => candidate.id === state.activeContract);
+    if (!contract) {
+      showToast("Sélectionnez d’abord un contrat.");
+      return;
+    }
+    contractSnapshot = JSON.parse(JSON.stringify({
+      gold: state.gold,
+      xp: state.xp,
+      level: state.level,
+      energy: state.energy,
+      rotations: state.rotations,
+      prestigeCharge: state.prestigeCharge,
+      mainSpeed: state.mainSpeed,
+      motorUnlocked: state.motorUnlocked,
+      upgrades: state.upgrades,
+      purchases: state.purchases,
+      gears: state.gears,
+      selectedGear: state.selectedGear,
+      nextId: state.nextId
+    }));
+    contractTestRunning = true;
+    contractTestRemaining = contract.duration;
+    contractTestStableSeconds = 0;
+    contractSignature = "";
+    showToast(`Essai lancé : ${contract.duration} secondes.`);
+  }
+
+  function resetContractTest() {
+    if (!contractSnapshot) return;
+    const snapshot = contractSnapshot;
+    for (const key of ["gold", "xp", "level", "energy", "rotations", "prestigeCharge",
+      "mainSpeed", "motorUnlocked", "upgrades", "purchases", "selectedGear", "nextId"]) {
+      if (key === "upgrades" || key === "purchases") {
+        state[key] = JSON.parse(JSON.stringify(snapshot[key]));
+      } else {
+        state[key] = snapshot[key];
+      }
+    }
+    state.gears = JSON.parse(JSON.stringify(snapshot.gears));
+    state.movingGearId = null;
+    state.hoveredGearId = null;
+    contractTestRunning = false;
+    contractTestRemaining = 0;
+    contractTestStableSeconds = 0;
+    contractSnapshot = null;
+    contractSignature = "";
+    renderUi();
+    draw();
+    showToast("Atelier restauré à son état d’avant l’essai.");
+  }
+
+  function evaluateContractTest() {
+    const contract = contracts.find((candidate) => candidate.id === state.activeContract);
+    if (!contract) return;
+    const goalPassed = getContractGoalPassed(contract);
+    const budgetPassed = getContractInstallationCost() <= contract.budget;
+    const qualityPassed = getContractQualityPassed(contract);
+    const stars = (goalPassed ? 1 : 0) + (budgetPassed ? 1 : 0) + (qualityPassed ? 1 : 0);
+    state.contractStars[contract.id] = Math.max(state.contractStars[contract.id] || 0, stars);
+    contractTestRunning = false;
+    contractTestRemaining = 0;
+    contractSignature = "";
+    if (stars > 0) state.gold += contract.reward;
+    save();
+    renderUi();
+    showToast(`Essai terminé : ${stars}/3 étoiles — objectif ${goalPassed ? "validé" : "non atteint"}, budget ${budgetPassed ? "respecté" : "dépassé"}, qualité ${qualityPassed ? "validée" : "à améliorer"}.`);
   }
 
   function claimChallenge(id) {
@@ -1151,6 +1302,7 @@
     document.querySelector("#xp-rate").textContent = `+${getXpIncomeRate().toFixed(1)} /s`;
     document.querySelector("#next-objective").textContent = getNextObjective();
     renderSpecialization();
+    renderContracts();
     renderChallenges();
     renderPrestigeUpgrades();
     cancelPlacementButton.hidden = state.selectedGear === null;
@@ -1191,6 +1343,69 @@
     const prestigeGear = state.gears.find((gear) => gear.type === "prestigeGenerator");
     if (!prestigeGear) return "Prestige : achetez et placez le générateur de prestige.";
     return `Prestige : charge actuelle ${state.prestigeCharge.toFixed(2)} · ${getPrestigeChargeRate().toFixed(2)} charge/s.`;
+  }
+
+  function renderContracts() {
+    const list = document.querySelector("#contract-list");
+    const cost = getContractInstallationCost();
+    const rpm = getContractRpm();
+    const signature = JSON.stringify([
+      state.activeContract,
+      state.contractStars,
+      contractTestRunning,
+      Math.ceil(contractTestRemaining),
+      cost,
+      Math.round(rpm),
+      state.gears.length,
+      contractTestStableSeconds
+    ]);
+    if (signature === contractSignature) return;
+    contractSignature = signature;
+    list.replaceChildren();
+
+    for (const contract of contracts) {
+      const active = state.activeContract === contract.id;
+      const stars = state.contractStars[contract.id] || 0;
+      const card = document.createElement("article");
+      card.className = `contract-card${active ? " active" : ""}${stars === 3 ? " complete" : ""}`;
+
+      const heading = document.createElement("div");
+      heading.className = "contract-heading";
+      heading.innerHTML = `<span><strong>${contract.name}</strong><small>${contract.brief}</small></span><span class="contract-stars" aria-label="${stars} étoiles sur 3">${"★".repeat(stars)}${"☆".repeat(3 - stars)}</span>`;
+
+      const requirements = document.createElement("div");
+      requirements.className = "contract-requirements";
+      const budgetOk = cost <= contract.budget;
+      requirements.innerHTML = `<span>Objectif<br><strong>${contract.goal}</strong></span><span>Budget<br><strong>${money.format(cost)} / ${money.format(contract.budget)} ◈</strong></span><span>Qualité<br><strong>${contract.qualityMetric === "rpm" ? `${contract.qualityTarget} tr/min` : contract.qualityMetric === "gears" ? `${contract.qualityTarget} engrenages` : `${contract.qualityTarget}s stables`}</strong></span>`;
+
+      const actions = document.createElement("div");
+      actions.className = "contract-actions";
+      const selectButton = document.createElement("button");
+      selectButton.type = "button";
+      selectButton.className = "contract-select-button";
+      selectButton.textContent = active ? "Contrat actif" : "Sélectionner";
+      selectButton.disabled = active;
+      selectButton.addEventListener("click", () => selectContract(contract.id));
+      const testButton = document.createElement("button");
+      testButton.type = "button";
+      testButton.className = "contract-test-button";
+      testButton.textContent = active ? (contractTestRunning ? `Essai · ${Math.ceil(contractTestRemaining)}s` : "Lancer l’essai") : "Essai";
+      testButton.disabled = !active || contractTestRunning;
+      testButton.addEventListener("click", startContractTest);
+      actions.append(selectButton, testButton);
+      card.append(heading, requirements, actions);
+      list.append(card);
+    }
+
+    document.querySelector("#contract-test-status").textContent = contractTestRunning ?
+      `${Math.ceil(contractTestRemaining)} s · ${Math.round(rpm)} tr/min · ${budgetOkForUi() ? "budget respecté" : "budget dépassé"}` :
+      contractSnapshot ? "Essai terminé — inspectez ou réinitialisez" : "Aucun essai en cours";
+    document.querySelector("#contract-reset-button").disabled = contractSnapshot === null;
+  }
+
+  function budgetOkForUi() {
+    const contract = contracts.find((candidate) => candidate.id === state.activeContract);
+    return contract ? getContractInstallationCost() <= contract.budget : true;
   }
 
   function renderChallenges() {
@@ -1892,6 +2107,20 @@
       state.challengeEnergySeconds = 0;
     }
 
+    if (contractTestRunning) {
+      const netEnergy = getEnergyGenerationRate() - getMotorConsumption();
+      if (netEnergy > 0) {
+        contractTestStableSeconds = Math.min(15, contractTestStableSeconds + dt);
+      } else if (state.activeContract === "efficient-loop") {
+        contractTestStableSeconds = Math.max(0, contractTestStableSeconds - dt * 0.35);
+      }
+      contractTestRemaining -= dt;
+      if (contractTestRemaining <= 0) {
+        contractTestRemaining = 0;
+        evaluateContractTest();
+      }
+    }
+
     for (const popup of goldPopups) popup.age += dt;
     goldPopups = goldPopups.filter((popup) => popup.age < 1.1);
     recordCompletedChallenges();
@@ -2124,6 +2353,8 @@
     showToast("Valeurs cheat appliquées et sauvegardées.");
   });
 
+  document.querySelector("#contract-reset-button").addEventListener("click", resetContractTest);
+
   document.querySelector("#reset-button").addEventListener("click", () => {
     if (!window.confirm("Recommencer la partie ? Toute la progression sauvegardée sera effacée.")) return;
     try {
@@ -2146,6 +2377,11 @@
     prestigeUpgradeSignature = "";
     shopSignature = "";
     lastPlacementPreview = "";
+    contractSignature = "";
+    contractSnapshot = null;
+    contractTestRunning = false;
+    contractTestRemaining = 0;
+    contractTestStableSeconds = 0;
     cancelPlacementButton.hidden = true;
     gearTrashTarget.hidden = true;
     gearHoverName.hidden = true;

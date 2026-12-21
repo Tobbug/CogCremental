@@ -128,6 +128,9 @@
                 <button class="shop-tab" id="shop-tab-gears" type="button" role="tab" aria-selected="false" aria-controls="shop-gears-panel" tabindex="-1" data-shop-tab="gears">
                   Engrenages<span class="shop-notification" id="gear-notification" aria-hidden="true" hidden>i</span>
                 </button>
+                <button class="shop-tab" id="shop-tab-contracts" type="button" role="tab" aria-selected="false" aria-controls="shop-contracts-panel" tabindex="-1" data-shop-tab="contracts">
+                  Contrats
+                </button>
                 <button class="shop-tab" id="shop-tab-challenges" type="button" role="tab" aria-selected="false" aria-controls="shop-challenges-panel" tabindex="-1" data-shop-tab="challenges">
                   Défis
                 </button>
@@ -167,6 +170,17 @@
                   <p class="gear-key-help">Un seul générateur de chaque type peut être en service.</p>
                   <div class="gear-list" id="special-gear-list"></div>
                 </section>
+              </section>
+              <section class="shop-view" id="shop-contracts-panel" role="tabpanel" aria-labelledby="shop-tab-contracts" data-shop-panel="contracts" hidden>
+                <p class="shop-instruction">Construisez, lancez un essai limité, puis corrigez la transmission avant la prochaine mesure.</p>
+                <div class="contract-toolbar" id="contract-toolbar">
+                  <div>
+                    <span class="contract-toolbar-label">ESSAI MÉCANIQUE</span>
+                    <strong id="contract-test-status">Aucun essai en cours</strong>
+                  </div>
+                  <button class="contract-reset-button" id="contract-reset-button" type="button" disabled>Réinitialiser</button>
+                </div>
+                <div class="contract-list" id="contract-list"></div>
               </section>
               <section class="shop-view" id="shop-challenges-panel" role="tabpanel" aria-labelledby="shop-tab-challenges" data-shop-panel="challenges" hidden>
                 <p class="shop-instruction">Terminez chaque défi une fois pour ajouter de la charge de prestige, convertie en points au prochain prestige.</p>
