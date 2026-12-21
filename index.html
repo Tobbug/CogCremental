@@ -3,233 +3,104 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#11141a">
-    <title>CogCremental — Atelier mécanique</title>
+    <meta name="theme-color" content="#111812">
+    <title>Magnum Opus — Atelier d’engrenages</title>
     <link rel="stylesheet" href="styles.css">
-    <script src="game.js?v=20261209-prestige-motor" defer></script>
+    <script src="game.js?v=20261221-atelier-6" defer></script>
   </head>
   <body>
     <div class="app-shell">
       <header class="topbar">
-        <a class="brand" href="#" aria-label="CogCremental, accueil">
-          <span class="brand-mark" aria-hidden="true">C</span>
-          <span>COG<span class="brand-light">CREMENTAL</span></span>
+        <a class="brand" href="#" aria-label="Magnum Opus, accueil">
+          <span class="brand-mark" aria-hidden="true">⚙</span>
+          <span>MAGNUM<span class="brand-light"> OPUS</span></span>
         </a>
-        <div class="topbar-right">
-          <div class="level-chip"><span class="online-dot"></span> ATELIER <strong id="level-label">NIV. 1</strong></div>
-          <button class="icon-button save-button" id="save-button" type="button" title="Sauvegarder maintenant — sauvegarde automatique active" aria-label="Sauvegarder la progression dans ce navigateur">💾</button>
-          <button class="cheat-button" id="cheat-menu-button" type="button" aria-haspopup="dialog" aria-controls="cheat-dialog" hidden>CHEAT</button>
-          <button class="icon-button" id="reset-button" type="button" title="Recommencer la partie" aria-label="Recommencer la partie">↻</button>
+        <div class="topbar-actions">
+          <button class="icon-button" id="save-button" type="button" title="Sauvegarder maintenant" aria-label="Sauvegarder dans ce navigateur">💾</button>
+          <button class="icon-button" id="reset-button" type="button" title="Réinitialiser l’atelier" aria-label="Réinitialiser l’atelier">↻</button>
         </div>
       </header>
 
       <main>
         <section class="intro-row">
           <div>
-            <p class="eyebrow">VOTRE ATELIER, VOS RÈGLES</p>
-            <h1>Tout commence par<br><span>un tour de roue.</span></h1>
+            <p class="eyebrow">SYSTÈME MÉCANIQUE · ATELIER LIBRE</p>
+            <h1>Composez votre<br><span>transmission.</span></h1>
           </div>
-          <p class="intro-copy">Donnez une impulsion, faites tourner la mécanique et transformez chaque rotation en ressources.</p>
-        </section>
-
-        <section class="resource-strip" aria-label="Ressources">
-          <article class="resource-card gold-card">
-            <div class="resource-icon" aria-hidden="true">◈</div>
-            <div><span class="resource-name">OR</span><strong id="gold-value">0</strong><small id="gold-rate">+0 /s</small></div>
-          </article>
-          <article class="resource-card xp-card">
-            <div class="resource-icon" aria-hidden="true">✳</div>
-            <div><span class="resource-name">EXPÉRIENCE</span><strong id="xp-value">0</strong><small id="xp-rate">+0 /s</small></div>
-          </article>
-          <article class="resource-card" id="level-resource-card">
-            <div class="resource-icon level-icon" aria-hidden="true">↗</div>
-            <div class="progress-resource">
-              <span class="resource-name">PROGRESSION <b id="level-label-inline">NIV. 1</b></span>
-              <div class="progress-track"><span id="xp-progress"></span></div>
-              <small id="xp-progress-label">0 / 80 EXP</small>
-              <small class="next-objective"><strong>OBJECTIF</strong><span id="next-objective">Niveau 2 : débloquer de nouveaux engrenages.</span></small>
-            </div>
-          </article>
-          <article class="resource-card energy-card" id="energy-resource-card" hidden>
-            <div class="resource-icon" aria-hidden="true">ϟ</div>
-            <div>
-              <span class="resource-name">ÉNERGIE</span>
-              <strong id="energy-value">1000 / 1000</strong>
-              <div class="energy-progress-track" id="energy-progress-track" role="progressbar" aria-label="Réserve d’énergie" aria-valuemin="0" aria-valuemax="1000" aria-valuenow="1000">
-                <span id="energy-progress"></span>
-              </div>
-              <small id="energy-state">Réserve disponible</small>
-            </div>
-          </article>
-          <article class="resource-card prestige-card" id="prestige-resource-card" hidden>
-            <div class="resource-icon" aria-hidden="true">✧</div>
-            <div>
-              <span class="resource-name">PRESTIGE</span>
-              <strong id="prestige-value">0</strong>
-              <small id="prestige-rate">+0.0/s</small>
-              <span class="prestige-resource-track"><span id="prestige-progress"></span></span>
-              <small id="prestige-status">Générateur débloqué au niveau 6</small>
-            </div>
-          </article>
+          <p class="intro-copy">Créez des engrenages sur mesure, assemblez-les autour de la roue principale et observez le mouvement se transmettre.</p>
         </section>
 
         <div class="game-layout">
-          <section class="machine-panel panel">
+          <section class="machine-panel panel" aria-labelledby="machine-title">
             <div class="panel-heading machine-heading">
               <div>
-                <p class="eyebrow">BANC D’ESSAI <span class="live-indicator">● EN LIGNE</span></p>
-                <h2>Transmission principale</h2>
+                <p class="eyebrow">ATELIER DE TRANSMISSION</p>
+                <h2 id="machine-title">Engrenage principal</h2>
               </div>
               <div class="speed-readout"><strong id="speed-value">0.0</strong><span>TR/MIN</span></div>
             </div>
             <div class="machine-stage" id="machine-stage">
-              <canvas id="machine-canvas" tabindex="0" aria-label="Atelier d'engrenages. Maintenez le clic n'importe où dans la zone ou la barre espace pour faire tourner la roue. Survolez un engrenage pour voir ses dépendances et maintenez le clic sur une roue de fin de ligne pour la déplacer."></canvas>
+              <canvas id="machine-canvas" tabindex="0" aria-label="Carte de montage. Utilisez les flèches du clavier ou faites glisser le fond pour déplacer la vue. Maintenez la barre espace pour faire tourner l’engrenage principal. Cliquez près du bord d’une roue pour engrener, ou près de son axe pour ajouter une roue coaxiale. Maintenez une roue terminale pour la déplacer."></canvas>
               <div class="gear-hover-name" id="gear-hover-name" role="status" aria-live="polite" hidden></div>
               <div class="gear-trash-target" id="gear-trash-target" aria-hidden="true" hidden>
                 <span>🗑️</span><small>Relâcher pour supprimer</small>
               </div>
-              <button class="cancel-placement-button" id="cancel-placement-button" type="button" hidden>Annuler la pose · remboursé</button>
-              <div class="placement-preview" id="placement-preview" role="status" aria-live="polite" hidden></div>
-              <div class="stage-hint" id="stage-hint"><span class="hint-key">CLIC / ESPACE</span> maintenus = tourner · bord = engrener · centre = gear-up</div>
-              <div class="stage-badge"><span class="pulse-dot"></span><span id="machine-status">SYSTÈME AU REPOS</span></div>
+              <button class="cancel-placement-button" id="cancel-placement-button" type="button" hidden>Annuler la pose</button>
+              <div class="stage-hint" id="stage-hint"><span class="hint-key">ESPACE</span> = tourner · glisser le fond = carte · flèches = naviguer · bord = engrener · axe = coaxial</div>
+              <div class="stage-badge"><span class="pulse-dot"></span><span id="machine-status">EN ATTENTE</span></div>
             </div>
             <div class="machine-footer">
-              <div class="turn-stat"><span class="stat-symbol">⟳</span><span><strong id="rotation-value">0</strong><small>ROTATIONS</small></span></div>
-              <div class="turn-stat"><span class="stat-symbol">⌁</span><span><strong id="spin-progress-value">0%</strong><small>VITESSE MAX.</small><small class="speed-limit-note" id="speed-limit-note">Maintenez clic ou Espace pour tourner</small></span></div>
-              <div class="motor-button" id="motor-button" hidden><span class="motor-symbol">ϟ</span><span id="motor-label">MOTEUR ACTIF</span></div>
+              <div class="turn-stat"><span class="stat-symbol">⟳</span><span><strong id="rotation-value">0</strong><small>TOURS D’ŒUVRE</small></span></div>
+              <div class="turn-stat"><span class="stat-symbol">⚖</span><span><strong id="weight-value">0,0 kg</strong><small>MASSE DES ROUAGES</small></span></div>
             </div>
-            <section class="engine-stats-panel" id="engine-stats-panel" aria-labelledby="motor-stats-title" hidden>
-              <div class="motor-dialog-heading">
-                <div><p class="eyebrow">TRANSMISSION PRINCIPALE</p><h2 id="motor-stats-title">Statistiques moteur</h2></div>
-              </div>
-              <p class="motor-dialog-status" id="motor-stat-status">Moteur non débloqué</p>
-              <p class="motor-output-note">Puissance moteur fixe à 100% ; il adapte son couple et sa consommation au besoin de la transmission.</p>
-              <div class="torque-stats">
-                <div><span>Couple moteur délivré / disponible</span><strong id="motor-produced-torque">0.0 / 0.0 TQ</strong></div>
-                <div><span>Force manuelle active / max</span><strong id="manual-force-stat">0.0 / 0.0 TQ</strong></div>
-                <div><span>Couple demandé</span><strong id="torque-demand-stat">0.0 TQ</strong></div>
-                <div><span>Couple total disponible</span><strong id="combined-torque-stat">0.0 TQ</strong></div>
-                <div><span>Consommation du moteur</span><strong id="motor-consumption-stat">0.0 É/s</strong></div>
-              </div>
-              <p class="motor-dialog-note">La force du joueur est utilisée en premier ; le moteur ne fournit et ne consomme que le couple manquant. La vitesse de rotation suit le rapport entre le couple disponible et le couple demandé, plafonné à 100%.</p>
-            </section>
           </section>
 
-          <aside class="side-column">
-            <section class="panel shop-panel" aria-label="Boutique">
-              <div class="panel-heading compact-heading">
-                <div><p class="eyebrow">ACHATS</p><h2>Boutique</h2></div>
-                <span class="heading-mark">03</span>
+          <section class="motion-controls panel" aria-labelledby="motion-title">
+            <div class="motion-title">
+              <p class="eyebrow">RÉGLAGES DE ROTATION</p>
+              <h2 id="motion-title">Force et vitesse</h2>
+            </div>
+            <label class="motion-control" for="main-force">
+              <span>Force <strong id="force-value">2,4 TQ</strong></span>
+              <input id="main-force" name="force" type="range" min="0.1" max="1000" step="0.1" value="2.4">
+              <small>Couple manuel disponible</small>
+            </label>
+            <label class="motion-control" for="main-max-rpm">
+              <span>Vitesse maximale <strong id="max-rpm-value">21 tr/min</strong></span>
+              <input id="main-max-rpm" name="max-rpm" type="range" min="5" max="1000" step="1" value="21">
+              <small>Plafond de rotation de la roue principale</small>
+            </label>
+          </section>
+
+          <section class="gear-creator panel" aria-labelledby="creator-title">
+            <div class="creator-heading">
+              <div>
+                <p class="eyebrow">NOUVELLE PIÈCE</p>
+                <h2 id="creator-title">Créer un engrenage</h2>
               </div>
-              <div class="shop-tabs" role="tablist" aria-label="Catégories de la boutique">
-                <button class="shop-tab" id="shop-tab-upgrades" type="button" role="tab" aria-selected="true" aria-controls="shop-upgrades-panel" aria-label="Améliorations" data-shop-tab="upgrades">
-                  Améliorations<span class="shop-notification" id="upgrade-notification" aria-hidden="true" hidden>!</span>
-                </button>
-                <button class="shop-tab" id="shop-tab-gears" type="button" role="tab" aria-selected="false" aria-controls="shop-gears-panel" tabindex="-1" data-shop-tab="gears">
-                  Engrenages<span class="shop-notification" id="gear-notification" aria-hidden="true" hidden>i</span>
-                </button>
-                <button class="shop-tab" id="shop-tab-contracts" type="button" role="tab" aria-selected="false" aria-controls="shop-contracts-panel" tabindex="-1" data-shop-tab="contracts">
-                  Contrats
-                </button>
-                <button class="shop-tab" id="shop-tab-challenges" type="button" role="tab" aria-selected="false" aria-controls="shop-challenges-panel" tabindex="-1" data-shop-tab="challenges">
-                  Défis
-                </button>
-                <button class="shop-tab" id="shop-tab-prestige" type="button" role="tab" aria-selected="false" aria-controls="shop-prestige-panel" tabindex="-1" data-shop-tab="prestige" hidden>
-                  Prestige
-                </button>
-              </div>
-              <section class="shop-view" id="shop-upgrades-panel" role="tabpanel" aria-labelledby="shop-tab-upgrades" data-shop-panel="upgrades">
-                <p class="shop-instruction upgrade-instruction">Maintenez Shift en cliquant pour acheter le maximum possible.</p>
-                <section class="specialization-panel" aria-labelledby="specialization-title">
-                  <div class="specialization-heading">
-                    <h3 id="specialization-title">Spécialisation · niv. 5</h3>
-                    <span class="specialization-lock" id="specialization-lock">VERROUILLÉE</span>
-                  </div>
-                  <p id="specialization-status">Débloquée au niveau 5. Choisissez une voie ; vous pourrez la changer plus tard contre de l’or.</p>
-                  <div class="specialization-options">
-                    <button class="specialization-choice" type="button" data-specialization="productivity">
-                      <span class="specialization-icon" aria-hidden="true">✳</span>
-                      <span><strong>Atelier productif</strong><small>+20% d’or et d’EXP</small></span>
-                      <small class="specialization-cost">Choisir</small>
-                    </button>
-                    <button class="specialization-choice" type="button" data-specialization="mechanics">
-                      <span class="specialization-icon" aria-hidden="true">⚙</span>
-                      <span><strong>Atelier mécanique</strong><small>+20% de couple manuel et moteur</small></span>
-                      <small class="specialization-cost">Choisir</small>
-                    </button>
-                  </div>
-                </section>
-                <div class="upgrade-list" id="upgrade-list"></div>
-              </section>
-              <section class="shop-view" id="shop-gears-panel" role="tabpanel" aria-labelledby="shop-tab-gears" data-shop-panel="gears" hidden>
-                <p class="shop-instruction" id="shop-instruction">Cliquez pour acheter puis poser, ou glissez directement dans l’atelier. Bord = engrener · centre = gear-up.</p>
-                <p class="gear-key-help">Touches 1 à 0 : acheter l'engrenage correspondant.</p>
-                <div class="gear-list" id="gear-list"></div>
-                <section class="special-gear-category" aria-labelledby="special-gear-title">
-                  <h3 id="special-gear-title">Spéciaux</h3>
-                  <p class="gear-key-help">Un seul générateur de chaque type peut être en service.</p>
-                  <div class="gear-list" id="special-gear-list"></div>
-                </section>
-              </section>
-              <section class="shop-view" id="shop-contracts-panel" role="tabpanel" aria-labelledby="shop-tab-contracts" data-shop-panel="contracts" hidden>
-                <p class="shop-instruction">Construisez, lancez un essai limité, puis corrigez la transmission avant la prochaine mesure.</p>
-                <div class="contract-toolbar" id="contract-toolbar">
-                  <div>
-                    <span class="contract-toolbar-label">ESSAI MÉCANIQUE</span>
-                    <strong id="contract-test-status">Aucun essai en cours</strong>
-                  </div>
-                  <button class="contract-reset-button" id="contract-reset-button" type="button" disabled>Réinitialiser</button>
-                </div>
-                <div class="contract-list" id="contract-list"></div>
-              </section>
-              <section class="shop-view" id="shop-challenges-panel" role="tabpanel" aria-labelledby="shop-tab-challenges" data-shop-panel="challenges" hidden>
-                <p class="shop-instruction">Terminez chaque défi une fois pour ajouter de la charge de prestige, convertie en points au prochain prestige.</p>
-                <div class="challenge-list" id="challenge-list"></div>
-              </section>
-              <section class="shop-view prestige-shop-view" id="shop-prestige-panel" role="tabpanel" aria-labelledby="shop-tab-prestige" data-shop-panel="prestige" hidden>
-                <p class="shop-instruction">Le prestige remet à zéro la progression de l’atelier, conserve les points, défis et bonus permanents, puis attribue les points gagnés par la charge actuelle.</p>
-                <section class="prestige-reset-panel">
-                  <h3>Recommencer un cycle</h3>
-                  <p id="prestige-reset-status">Débloqué au niveau 10.</p>
-                  <button class="prestige-reset-button" id="prestige-reset-button" type="button" disabled>Prestige disponible au niveau 10</button>
-                </section>
-                <section class="prestige-upgrades-panel">
-                  <div class="prestige-upgrade-heading">
-                    <h3>Bonus permanents</h3>
-                    <span id="prestige-balance">0 point(s) disponibles</span>
-                  </div>
-                  <div class="prestige-upgrades-list" id="prestige-upgrades-list"></div>
-                </section>
-              </section>
-            </section>
-          </aside>
+              <span class="creator-mark" aria-hidden="true">⚙</span>
+            </div>
+            <form class="gear-form" id="gear-form">
+              <label class="form-field" for="gear-size">
+                <span>Taille <small>× 34 px de rayon</small></span>
+                <input id="gear-size" name="size" type="number" min="0.25" max="2" step="0.05" value="1" required>
+              </label>
+              <label class="form-field" for="gear-weight">
+                <span>Poids <small>kg</small></span>
+                <input id="gear-weight" name="weight" type="number" min="0.1" max="20" step="0.1" value="1" required>
+              </label>
+              <label class="form-field color-field" for="gear-color">
+                <span>Couleur</span>
+                <input id="gear-color" name="color" type="color" value="#9cab87" required>
+              </label>
+              <button class="create-gear-button" type="submit">Créer et placer <span aria-hidden="true">↗</span></button>
+            </form>
+            <p class="creator-hint" id="creator-hint">Choisissez une taille, un poids et une couleur. Cliquez ensuite dans la zone pour poser la roue.</p>
+          </section>
         </div>
-        <footer class="footer-note"><span>COGCREMENTAL / PROTOTYPE 0.1</span><span>Les roues placées transmettent leur mouvement au système.</span></footer>
+
+        <footer class="footer-note"><span>MAGNUM OPUS / ATELIER MÉCANIQUE</span><span>Chaque roue est une pièce unique.</span></footer>
       </main>
-      <dialog class="cheat-dialog" id="cheat-dialog" aria-labelledby="cheat-title">
-        <div class="cheat-dialog-heading">
-          <div><p class="eyebrow">OUTILS DE TEST</p><h2 id="cheat-title">Menu cheat</h2></div>
-          <button class="icon-button" id="close-cheat-button" type="button" aria-label="Fermer le menu cheat">×</button>
-        </div>
-        <form class="cheat-form" id="cheat-form">
-          <label class="cheat-field" for="cheat-gold">
-            <span>Or</span>
-            <input id="cheat-gold" name="gold" type="number" min="0" step="1" required>
-          </label>
-          <label class="cheat-field" for="cheat-energy">
-            <span>Énergie <small>(maximum 1 000)</small></span>
-            <input id="cheat-energy" name="energy" type="number" min="0" max="1000" step="1" required>
-          </label>
-          <label class="cheat-field" for="cheat-level">
-            <span>Niveau</span>
-            <input id="cheat-level" name="level" type="number" min="1" step="1" required>
-          </label>
-          <div class="cheat-actions">
-            <button class="cheat-cancel" id="cancel-cheat-button" type="button">Annuler</button>
-            <button class="cheat-apply" type="submit">Appliquer</button>
-          </div>
-        </form>
-      </dialog>
       <div class="toast" id="toast" role="status" aria-live="polite"></div>
     </div>
   </body>
