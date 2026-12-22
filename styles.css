@@ -131,3 +131,8 @@ h2 { margin: 0; font: 500 18px var(--display); letter-spacing: -.02em; }
   .gear-form { grid-template-columns: 1fr 1fr; }
   .create-gear-button { grid-column: 1 / -1; }
 }
+
+.level-bar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; padding: 14px 18px; margin-bottom: 16px; }
+.level-bar div { flex: 1 1 260px; }
+.level-bar h2, .level-bar p { margin: 0 0 4px; }
+.level-bar select, #gear-kind { background: #111812; color: #f2dfb6; border: 1px solid #ffffff33; border-radius: 6px; padding: 8px; min-width: 0; }
