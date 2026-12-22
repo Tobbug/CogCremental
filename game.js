@@ -1,7 +1,7 @@
 (() => {
   "use strict";
 
-  const SAVE_KEY = "cogcremental-save-v1";
+  const SAVE_KEY = "cogcremental-jeu-v1";
   const TAU = Math.PI * 2;
   const ROOT_RADIUS = 56;
   const GEAR_RADIUS = 34;
@@ -45,6 +45,8 @@
 
   function createInitialState() {
     return {
+      level: 0,
+      best: {},
       gears: [{
         id: 0, type: "core", nx: 0.5, ny: 0.52, angle: 0,
         parentId: null, depth: 0, rotationProgress: 0
@@ -76,6 +78,75 @@
   let toastTimer;
   let saveBlocked = false;
 
+  const LEVELS = [
+    { name: "Même sens", text: "Amenez une roue sur la cible, tournant dans le même sens que le moteur.", dx: 150, dy: 0, ratio: null, dir: 1 },
+    { name: "Accélérer", text: "Cible : vitesse ×3,3, même sens. La taille de la dernière roue compte.", dx: -125, dy: 0, ratio: 3.29, dir: 1 },
+    { name: "Sur le même axe", text: "Nouveau : la pose coaxiale. Cible : ×6,6, même sens.", dx: 0, dy: -130, ratio: 6.59, dir: 1 },
+    { name: "La chaîne", text: "Nouveau : la chaîne relie à distance sans inverser le sens. Cible : ×1,6, même sens.", dx: 140, dy: -120, ratio: 1.65, dir: 1 },
+    { name: "La vis sans fin", text: "Nouveau : la vis divise la vitesse par 10. Cible : ×0,1, même sens.", dx: -100, dy: 100, ratio: 0.1, dir: 1 }
+  ];
+
+  function targetPoint(level) {
+    const motor = gearCenter(state.gears[0]);
+    return { x: motor.x + level.dx, y: motor.y + level.dy };
+  }
+
+  function checkLevel() {
+    const level = LEVELS[state.level];
+    if (!level || state.mainSpeed < 0.3 || state.movingGearId !== null) return;
+    const at = targetPoint(level);
+    const solved = state.gears.some((gear) => {
+      if (gear.id === 0) return false;
+      const c = gearCenter(gear);
+      const ratio = getSignedRatio(gear);
+      return Math.hypot(c.x - at.x, c.y - at.y) < 32 && Math.sign(ratio) === level.dir &&
+        (level.ratio === null || Math.abs(Math.abs(ratio) / level.ratio - 1) < 0.04);
+    });
+    if (!solved) return;
+    const count = state.gears.length - 1;
+    const mass = state.gears.reduce((sum, gear) => sum + (gear.id ? gear.weight : 0), 0);
+    const old = state.best[state.level];
+    state.best[state.level] = {
+      count: Math.min(count, old?.count ?? count),
+      mass: Math.min(mass, old?.mass ?? mass)
+    };
+    const message = `Réussi avec ${count} roue(s), ${TAU_FORMAT.format(mass)} kg !`;
+    loadLevel(state.level + 1);
+    showToast(message);
+  }
+
+  function loadLevel(index) {
+    state.level = index;
+    state.gears = [state.gears[0]];
+    state.selectedGear = null;
+    state.hoveredGearId = null;
+    state.cameraX = 0;
+    state.cameraY = 0;
+    spaceDown = false;
+    cancelPlacementButton.hidden = true;
+    renderLevel();
+    save();
+  }
+
+  function renderLevel() {
+    const level = LEVELS[state.level];
+    const best = state.best[state.level];
+    document.querySelector("#level-title").textContent = level ?
+      `Niveau ${state.level + 1}/${LEVELS.length} : ${level.name}` : "Atelier libre";
+    document.querySelector("#level-text").textContent = level ?
+      level.text + (best ? ` Record : ${best.count} roue(s), ${TAU_FORMAT.format(best.mass)} kg.` : "") :
+      "Tous les niveaux sont terminés, toutes les pièces sont à vous.";
+    document.querySelector("#level-select").value = `${state.level}`;
+    const unlocked = Math.max(state.level, ...Object.keys(state.best).map((k) => Number(k) + 1));
+    [...document.querySelector("#level-select").options].forEach((option) => {
+      option.disabled = Number(option.value) > unlocked;
+    });
+    const kind = document.querySelector("#gear-kind");
+    kind.options[1].disabled = state.level < 3;
+    kind.options[2].disabled = state.level < 4;
+    kind.value = "spur";
+  }
+
   const idleHint = '<span class="hint-key">ESPACE</span> = tourner · glisser le fond = carte · flèches = naviguer · bord = engrener · axe = coaxial';
   const placingHint = '<span class="hint-key">POSE</span> cliquez sur le bord ou l’axe d’une roue · Échap = annuler';
   const panningHint = '<span class="hint-key">CARTE</span> relâchez pour terminer · flèches = naviguer';
@@ -92,6 +163,8 @@
     try {
       localStorage.setItem(SAVE_KEY, JSON.stringify({
         saveVersion: 5,
+        level: state.level,
+        best: state.best,
         rotations: state.rotations,
         mainForce: state.mainForce,
         maxRpm: state.maxRpm,
@@ -123,6 +196,7 @@
     return {
       id: gear.id,
       type: "custom",
+      kind: ["chain", "worm"].includes(gear.kind) ? gear.kind : "spur",
       size,
       weight,
       color,
@@ -182,6 +256,8 @@
     if (Number.isFinite(saved.cameraY)) {
       state.cameraY = Math.max(-MAX_CAMERA_OFFSET, Math.min(MAX_CAMERA_OFFSET, saved.cameraY));
     }
+    if (Number.isInteger(saved.level)) state.level = Math.max(0, Math.min(LEVELS.length, saved.level));
+    if (saved.best && typeof saved.best === "object") state.best = saved.best;
     const uniqueGears = [...new Map(
       (Array.isArray(saved.gears) ? saved.gears : [])
         .map(normalizeGear)
@@ -222,24 +298,26 @@
     };
   }
 
-  function getGearSpeedRatio(gear, seen = new Set()) {
-    if (gear.id === 0 || seen.has(gear.id)) return gear.id === 0 ? 1 : 0;
-    seen.add(gear.id);
-    const parent = state.gears.find((candidate) => candidate.id === gear.parentId);
-    if (!parent) return 0;
-    const parentRatio = getGearSpeedRatio(parent, seen);
-    return gear.coaxial ? parentRatio : parentRatio * gearRadius(parent) / gearRadius(gear);
-  }
-
-  function getGearAngularSpeed(gear, seen = new Set()) {
-    if (gear.id === 0) return -state.mainSpeed;
+  // Rapport signé par rapport au moteur (positif = même sens)
+  function getSignedRatio(gear, seen = new Set()) {
+    if (gear.id === 0) return 1;
     if (seen.has(gear.id)) return 0;
     seen.add(gear.id);
     const parent = state.gears.find((candidate) => candidate.id === gear.parentId);
     if (!parent) return 0;
-    const parentSpeed = getGearAngularSpeed(parent, seen);
-    return gear.coaxial ? parentSpeed :
-      -parentSpeed * gearRadius(parent) / gearRadius(gear);
+    const ratio = getSignedRatio(parent, seen);
+    if (gear.coaxial) return ratio;
+    if (gear.kind === "worm") return ratio / 10;
+    const sign = gear.kind === "chain" ? 1 : -1;
+    return sign * ratio * gearRadius(parent) / gearRadius(gear);
+  }
+
+  function getGearSpeedRatio(gear) {
+    return Math.abs(getSignedRatio(gear));
+  }
+
+  function getGearAngularSpeed(gear) {
+    return -state.mainSpeed * getSignedRatio(gear);
   }
 
   function getTorqueDemand() {
@@ -263,7 +341,7 @@
   }
 
   function getGearLabel(gear) {
-    if (gear.id === 0) return "Engrenage principal";
+    if (gear.id === 0) return "Moteur";
     return `Engrenage · taille ${TAU_FORMAT.format(gear.size)} · ${TAU_FORMAT.format(gear.weight)} kg`;
   }
 
@@ -285,7 +363,19 @@
   function findPlacement(x, y, template, ignoredGearId = null) {
     const radius = template.size * GEAR_RADIUS;
     const available = state.gears.filter((gear) => gear.id !== ignoredGearId);
-    const coaxialTarget = [...available].reverse().find((gear) => {
+    if (template.kind === "chain") {
+      const edge = (gear) => {
+        const c = gearCenter(gear);
+        return Math.hypot(x - c.x, y - c.y) - gearRadius(gear) - radius;
+      };
+      const parent = [...available].sort((a, b) => edge(a) - edge(b))[0];
+      if (!parent || edge(parent) < 8 || edge(parent) > 220 ||
+          available.some((gear) => edge(gear) < 0)) return null;
+      return { x, y, parent, coaxial: false };
+    }
+
+    const coaxialTarget = (template.kind === "worm" || state.level < 2) ? null :
+      [...available].reverse().find((gear) => {
       const center = gearCenter(gear);
       return Math.hypot(x - center.x, y - center.y) < Math.max(12, gearRadius(gear) * 0.32);
     });
@@ -502,6 +592,52 @@
     ctx.fillStyle = "#fff0c4";
     ctx.fill();
     ctx.restore();
+    if (gear.kind === "worm") {
+      ctx.strokeStyle = "#fff0c4";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      for (let t = 0; t < 3 * TAU; t += 0.2) {
+        const d = radius * 0.6 * t / (3 * TAU);
+        ctx.lineTo(Math.cos(t) * d, Math.sin(t) * d);
+      }
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawMotor() {
+    const motor = state.gears[0];
+    const c = gearCenter(motor);
+    ctx.save();
+    ctx.translate(c.x, c.y);
+    ctx.fillStyle = "#8f3b2e";
+    ctx.strokeStyle = "#f08a5d";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    for (let i = 0; i < 6; i++) ctx.lineTo(Math.cos(i * TAU / 6) * 39, Math.sin(i * TAU / 6) * 39);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#ffe08a";
+    ctx.beginPath();
+    [[5, -24], [-13, 4], [-1, 4], [-5, 24], [13, -4], [1, -4]].forEach(([x, y]) => ctx.lineTo(x, y));
+    ctx.closePath(); ctx.fill();
+    ctx.font = "bold 12px sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("MOTEUR", 0, ROOT_RADIUS + 16);
+    ctx.restore();
+  }
+
+  function drawTarget() {
+    const level = LEVELS[state.level];
+    if (!level) return;
+    const at = targetPoint(level);
+    ctx.save();
+    ctx.strokeStyle = ctx.fillStyle = "#7fe0c2";
+    ctx.lineWidth = 2;
+    ctx.setLineDash([5, 4]);
+    ctx.beginPath(); ctx.arc(at.x, at.y, 22, 0, TAU); ctx.stroke();
+    ctx.font = "bold 13px sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(level.ratio ? `×${TAU_FORMAT.format(level.ratio)}` : "◎", at.x, at.y - 28);
     ctx.restore();
   }
 
@@ -534,6 +670,17 @@
         ctx.arc(a.x, a.y, 3, 0, TAU);
         ctx.fillStyle = "#f0c16b99";
         ctx.fill();
+      } else if (gear.kind === "chain") {
+        ctx.beginPath();
+        ctx.moveTo(a.x, a.y);
+        ctx.lineTo(b.x, b.y);
+        ctx.strokeStyle = "#b9c0c4";
+        ctx.lineWidth = 6;
+        ctx.setLineDash([7, 4]);
+        ctx.lineDashOffset = state.gears[0].angle * ROOT_RADIUS;
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.lineDashOffset = 0;
       } else {
         ctx.beginPath();
         ctx.moveTo(a.x, a.y);
@@ -592,7 +739,8 @@
     }
 
     const root = state.gears.find((gear) => gear.id === 0);
-    if (root) drawGear(root);
+    if (root) { drawGear(root); drawMotor(); }
+    drawTarget();
   }
 
   function renderUi() {
@@ -811,7 +959,7 @@
       updateCreatorHint("Réglages invalides : vérifiez la taille, le poids et la couleur.", true);
       return;
     }
-    state.selectedGear = { type: "custom", size, weight, color };
+    state.selectedGear = { type: "custom", kind: document.querySelector("#gear-kind").value, size, weight, color };
     state.movingGearId = null;
     movingOrigin = null;
     hint.innerHTML = placingHint;
@@ -857,6 +1005,7 @@
     hoverLabel.hidden = true;
     hint.innerHTML = idleHint;
     updateCreatorHint("Atelier réinitialisé. Créez un engrenage pour commencer votre transmission.");
+    renderLevel();
     renderUi();
     draw();
     lastSave = performance.now();
@@ -935,6 +1084,7 @@
     lastTime = now;
     update(dt);
     draw();
+    checkLevel();
     if (now - lastUiUpdate > 150) {
       renderUi();
       lastUiUpdate = now;
@@ -946,7 +1096,11 @@
     requestAnimationFrame(frame);
   }
 
+  document.querySelector("#level-select").addEventListener("change", (event) => loadLevel(Number(event.target.value)));
+  document.querySelector("#level-clear").addEventListener("click", () => loadLevel(state.level));
+
   readSave();
+  renderLevel();
   resizeCanvas();
   renderUi();
   window.addEventListener("resize", resizeCanvas);
