@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#111812">
     <title>Magnum Opus — Atelier d’engrenages</title>
     <link rel="stylesheet" href="styles.css">
-    <script src="game.js?v=20261221-atelier-6" defer></script>
+    <script src="game.js?v=20261222-niveaux-1" defer></script>
   </head>
   <body>
     <div class="app-shell">
@@ -27,7 +27,13 @@
             <p class="eyebrow">SYSTÈME MÉCANIQUE · ATELIER LIBRE</p>
             <h1>Composez votre<br><span>transmission.</span></h1>
           </div>
-          <p class="intro-copy">Créez des engrenages sur mesure, assemblez-les autour de la roue principale et observez le mouvement se transmettre.</p>
+          <p class="intro-copy">Créez des engrenages sur mesure, assemblez-les autour de la roue motrice et observez le mouvement se transmettre.</p>
+        </section>
+
+        <section class="panel level-bar" aria-live="polite">
+          <div><h2 id="level-title"></h2><p id="level-text"></p></div>
+          <select id="level-select" aria-label="Choisir un niveau"><option value="0">Niveau 1</option><option value="1">Niveau 2</option><option value="2">Niveau 3</option><option value="3">Niveau 4</option><option value="4">Niveau 5</option><option value="5">Atelier libre</option></select>
+          <button class="create-gear-button" id="level-clear" type="button">Vider</button>
         </section>
 
         <div class="game-layout">
@@ -35,7 +41,7 @@
             <div class="panel-heading machine-heading">
               <div>
                 <p class="eyebrow">ATELIER DE TRANSMISSION</p>
-                <h2 id="machine-title">Engrenage principal</h2>
+                <h2 id="machine-title">Moteur</h2>
               </div>
               <div class="speed-readout"><strong id="speed-value">0.0</strong><span>TR/MIN</span></div>
             </div>
@@ -68,7 +74,7 @@
             <label class="motion-control" for="main-max-rpm">
               <span>Vitesse maximale <strong id="max-rpm-value">21 tr/min</strong></span>
               <input id="main-max-rpm" name="max-rpm" type="range" min="5" max="1000" step="1" value="21">
-              <small>Plafond de rotation de la roue principale</small>
+              <small>Plafond de rotation de la roue motrice</small>
             </label>
           </section>
 
@@ -81,6 +87,10 @@
               <span class="creator-mark" aria-hidden="true">⚙</span>
             </div>
             <form class="gear-form" id="gear-form">
+              <label class="form-field" for="gear-kind">
+                <span>Type</span>
+                <select id="gear-kind"><option value="spur">Engrenage</option><option value="chain">Pignon à chaîne</option><option value="worm">Vis sans fin</option></select>
+              </label>
               <label class="form-field" for="gear-size">
                 <span>Taille <small>× 34 px de rayon</small></span>
                 <input id="gear-size" name="size" type="number" min="0.25" max="2" step="0.05" value="1" required>
